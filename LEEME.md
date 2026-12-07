@@ -29,9 +29,18 @@ Así las recetas no dependen del navegador, y toda la familia trabaja sobre el m
    - **Solo en tu móvil:** pégala en ⚙ Ajustes → Guardar en Dropbox.
 5. En la app: ⚙ Ajustes → **Guardar en Dropbox** → carpeta (por ejemplo `/Recetario`) → **Conectar con Dropbox** → acepta los permisos.
 
-La app crea `recetario.json` en esa carpeta (y las fotos en `fotos/`). Lee el archivo al abrirse y lo vuelve a guardar unos segundos después de cada cambio. Sin conexión sigue funcionando y sube los cambios al volver la red.
+La app crea `recetario.json` en esa carpeta (y las fotos en `fotos/`). Sin conexión sigue funcionando y sube los cambios al volver la red.
 
-**Compartir con la familia:** en Dropbox, comparte la carpeta `Recetario` con su correo. Cada uno la acepta, instala la app, entra en Ajustes y conecta su propio Dropbox con la misma carpeta. Si dos personas cambian cosas a la vez, se juntan: gana el cambio más reciente de cada receta y se suman las notas de todos. Lo que se borra en un móvil se borra en los demás.
+**Cuándo se sincroniza:**
+
+- **Al guardar algo**, lo sube unos segundos después.
+- **Al salir de la app** (cambiar de app, apagar la pantalla o cerrarla), sube en ese momento lo que tenga pendiente. Así, una receta añadida en el móvil llega aunque cierres la app enseguida.
+- **Al volver a la app** o a la ventana del navegador, mira si otro dispositivo ha cambiado algo.
+- **Con la app abierta**, lo comprueba cada 30 segundos. Solo descarga el archivo si ha cambiado, así que apenas gasta datos.
+
+En ⚙ Ajustes puedes ver cuándo se guardó por última vez y forzarlo con **Sincronizar ahora** (con una carpeta del móvil, **Guardar ahora**).
+
+**Compartir con la familia:** en Dropbox, comparte la carpeta `Recetario` con su correo. Cada uno la acepta, instala la app, entra en Ajustes y conecta su propio Dropbox con la misma carpeta. **Todos tienen que escribir exactamente el mismo nombre de carpeta.** Si en el Dropbox de alguien la carpeta compartida aparece con otro nombre, por ejemplo `/Recetario (1)`, tiene que escribir ese nombre, porque si no cada uno usará un archivo distinto y no verá las recetas de los demás. Si dos personas cambian cosas a la vez, se juntan: gana el cambio más reciente de cada receta y se suman las notas de todos. Lo que se borra en un móvil se borra en los demás.
 
 **iPhone:** haz la conexión desde la app ya instalada en la pantalla de inicio, no desde Safari (en iPhone tienen almacenamientos separados).
 
@@ -39,7 +48,7 @@ La app crea `recetario.json` en esa carpeta (y las fotos en `fotos/`). Lee el ar
 
 Sin Dropbox: en ⚙ Ajustes → **Elegir carpeta**, elige o crea una carpeta (por ejemplo `Documentos/Recetario`). La app guarda ahí `recetario.json` y las fotos en `fotos/`.
 
-- Si esa carpeta la sincroniza otra app (por ejemplo Autosync para Google Drive, FolderSync o la app de OneDrive), las recetas quedan también en la nube y otros móviles pueden usar la misma carpeta.
+- Si esa carpeta la sincroniza otra app (por ejemplo Autosync para Google Drive, FolderSync o la app de OneDrive), las recetas quedan también en la nube y otros móviles pueden usar la misma carpeta. Ten en cuenta que esa otra app puede tardar un rato en subir y bajar el archivo, y eso la app del recetario no lo puede acelerar.
 - Android a veces pide confirmar de nuevo el permiso al abrir la app: en ⚙ Ajustes aparecerá **Dar acceso a la carpeta**.
 - En iPhone no es posible: Safari no deja a ninguna web usar carpetas del móvil. En iPhone, usa Dropbox.
 
@@ -55,6 +64,27 @@ Sin IA, «Añadir receta» copia el texto con un prompt preparado: lo pegas en C
 
 Con IA, en ⚙ Ajustes elige **Gemini** (uso gratuito; clave en https://aistudio.google.com/apikey con tu Gmail), **ChatGPT** o **Claude** (de pago, aparte de las suscripciones). La clave se guarda solo en ese móvil.
 
+## 5. Cómo se usa
+
+- **Barra de abajo:** **Recetas** (todas), **Menú** (el menú semanal), **Compra** (la lista de la compra del menú) y **Favoritas**. Arriba están el buscador, los filtros y ⚙ Ajustes.
+- **Lista de recetas:** se ven en cuadrícula con su foto. La más reciente sale en grande. Las que no tienen foto muestran su inicial.
+- **Ficha de una receta:**
+  - **foto del plato:** si la receta no tiene foto, arriba sale **Añadir foto del plato**. Tócalo para hacer una foto o elegirla de la galería y será la portada. También se pueden añadir más fotos en Editar → «Fotos del plato»;
+  - la foto ocupa todo el ancho y los botones de volver y favorita van encima;
+  - en los recuadros de arriba están los tiempos y las **raciones** (− / +), y las cantidades se recalculan solas;
+  - si cambias las raciones, sale un aviso de que **los tiempos son para las raciones originales** y probablemente tengas que ajustarlos;
+  - los ingredientes y los pasos están en dos **pestañas**.
+- **Modo cocina** («Cocinar paso a paso»): pantalla oscura con letra grande. En los pasos con tiempo hay un **temporizador** que puedes iniciar, **pausar**, seguir o quitar. Al terminar suena y vibra.
+- **Editar una receta:**
+  - **Guardar** y Cancelar están arriba, siempre visibles;
+  - en **Fotos del plato**, cada foto tiene las flechas **‹ ›** para moverla a la izquierda o a la derecha. La primera es la **portada**: para cambiarla, lleva la foto que quieras al principio. La **×** quita la foto. El orden se guarda al pulsar Guardar;
+  - cada ingrediente, subtítulo y paso tiene sus botones **↑ ↓** para cambiarlo de sitio, **+** para añadir otro justo debajo y **×** para quitarlo;
+  - un ingrediente se pasa de un grupo a otro moviéndolo por encima o por debajo de su subtítulo.
+
 ## Actualizar la app
 
-Sube a GitHub los archivos nuevos encima de los anteriores (y vuelve a poner la App key si la tenías en `index.html`). Las recetas no se tocan.
+Sube a GitHub los archivos que hayan cambiado encima de los anteriores (**Add file → Upload files → Commit changes**). Normalmente son `index.html`, `sw.js` y, a veces, `manifest.webmanifest`. Las recetas no se tocan.
+
+- Si tenías la App key de Dropbox puesta en `index.html`, vuelve a ponerla después de subirlo (lápiz ✏️, pégala entre las comillas de `window.RECETARIO_DROPBOX_KEY = "";` y guarda).
+- `sw.js` lleva un número de versión (`const CACHE = "recetario-v…"`). Cada vez que cambia `index.html` hay que subir ese número, para que los móviles descarguen la versión nueva.
+- Después, abre la app en cada móvil y ordenador y recárgala una o dos veces.

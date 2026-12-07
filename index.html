@@ -326,6 +326,12 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 /* Foto de la ficha a todo el ancho en el móvil; en pantallas anchas, dentro de la columna */
 .hero{aspect-ratio:4/3;border-radius:0 0 24px 24px;box-shadow:none;width:100vw;max-width:none;margin-inline:calc(50% - 50vw)}
 .hero + .gallery{margin-top:10px}
+.heroadd{position:relative;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:72px 24px 20px;background:var(--surface-2);color:var(--ink-2);cursor:pointer;height:auto}
+.heroadd input{position:absolute;width:1px;height:1px;opacity:0}
+.heroadd:focus-within{outline:2px solid var(--cobalt);outline-offset:-4px}
+.heroadd svg{width:34px;height:34px;color:var(--cobalt)}
+.heroadd b{color:var(--cobalt);font-size:1.05rem}
+.heroadd span{font-size:.85rem;max-width:30ch}
 /* Botones de la ficha encima de la foto; siguen fijos arriba al bajar */
 .top.over{background:transparent;pointer-events:none;height:72px;margin-bottom:-72px;padding-inline:0}
 .top.over > *{pointer-events:auto}
@@ -400,6 +406,9 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 .edtop .savebtn:disabled{opacity:.6}
 .ph,.ph img,.addph{width:84px;height:84px;border-radius:14px}
 .addph{border:1.5px dashed var(--line);font-weight:600;color:var(--ink-2);background:transparent}
+.ph .phmv{position:absolute;right:4px;bottom:4px;display:flex;gap:4px}
+.ph .phmv button{position:static;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:1.1rem;font-weight:700;line-height:1;padding:0}
+.ph em{bottom:6px;font-size:.65rem;padding:1px 5px}
 .irow{grid-template-columns:62px 72px minmax(0,1fr) auto;align-items:center;gap:6px;padding:10px 0}
 .irow .i-nombre{grid-column:3/5}
 .irow .i-nota{grid-column:1/4;grid-row:2}
@@ -1365,18 +1374,24 @@ function detailHTML(r){
       </div>`
     : `<div class="panel tried"><div class="phead"><h2>Por probar</h2></div><p class="small muted" style="margin:0">Cuando la cocinéis, márcala como probada y dadle nota.</p>${S.canWrite ? `<button class="btn ok block" data-act="markTried">La hemos probado</button>` : ""}</div>`;
   const dtab = S.detailTab === "steps" ? "steps" : "ings";
+  const canAddPhoto = !foto && !!S.assets && S.canWrite;
   const metaTiles = [[t.preparacion_min, "Prep."], [t.coccion_min, "Cocción"], [t.reposo_min, "Reposo"]].filter(([v]) => v).map(([v, l]) => [fmtMin(v), l]);
   if (!metaTiles.length) metaTiles.push([fmtMin(totalMin(r)) || "–", "Tiempo"]);
   const nIngs = (r.ingredientes||[]).length, nSteps = (r.pasos||[]).length;
   const steps = (r.pasos||[]).map((p, i) => { const tm = stepTimer(p); return `<li><div><p>${esc(p.texto)}</p>${tm ? `<button class="tchip" data-act="timer" data-min="${tm}" data-label="${esc(r.titulo)} · paso ${i+1}">${ICON.clock}${fmtMin(tm)}</button>` : ""}${stepMedia(p)}</div></li>`; }).join("");
   return `
-  <header class="top${foto ? " over" : ""}">
+  <header class="top${foto || canAddPhoto ? " over" : ""}">
     <button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}${S.backTo === "menu" ? "Menú" : "Recetas"}</button>
     <span style="flex:1"></span>
     ${S.canWrite ? `<button class="iconbtn fav" data-act="fav" aria-label="${r.favorita?"Quitar de favoritas":"Marcar como favorita"}" aria-pressed="${!!r.favorita}">${r.favorita?ICON.heartOn:ICON.heart}</button>` : ""}
     <button class="iconbtn" data-act="recipeMenu" aria-label="Opciones de la receta">${ICON.dots}</button>
   </header>
   ${foto ? `<img class="hero" id="hero" src="${blobUrl(foto)}" alt="Foto de ${esc(r.titulo)}">` : ""}
+  ${canAddPhoto ? `<label class="hero heroadd" id="heroadd">
+      <input type="file" id="hero-in" accept="image/*">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <b>Añadir foto del plato</b><span>Haz una foto o elige una de la galería. Será la portada de la receta.</span>
+    </label>` : ""}
   ${(r.fotos||[]).length > 1 ? `<div class="gallery">${r.fotos.map((id,i) => `<button data-act="heroPick" data-id="${id}" aria-label="Ver foto ${i+1}"><img src="${blobUrl(id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
   <div class="dhead">
     <div>${r.estado==="probada" ? `<span class="pill ok">Probada</span>` : `<span class="pill wait">Por probar</span>`} ${r.categoria ? `<span class="pill" style="background:var(--surface-2);color:var(--ink-2)">${esc(CATS[r.categoria])}</span>` : ""}${r.cocina ? ` <span class="pill" style="background:var(--surface-2);color:var(--ink-2)">Cocina ${esc(r.cocina.toLowerCase())}</span>` : ""}${r.dificultad ? ` <span class="pill" style="background:var(--surface-2);color:var(--ink-2)">Dificultad ${esc(r.dificultad)}</span>` : ""}${(r.utensilios||[]).map(u => ` <span class="pill" style="background:var(--cobalt-soft);color:var(--cobalt)">${esc(u)}</span>`).join("")}</div>
@@ -1684,7 +1699,8 @@ function stepRow(p){ const n = ++rowSeq; return `<div class="prow" data-foto="${
   <div class="pmedia">${stepMediaHTML(p)}</div></div>`; }
 function photosHTML(){
   const d = S.draft;
-  return d.fotos.map((id, i) => `<div class="ph"><img src="${blobUrl(id)}" alt="">${i===0?"<em>Portada</em>":""}<button type="button" data-act="rmPhoto" data-id="${id}" aria-label="Quitar foto">×</button></div>`).join("")
+  const n = d.fotos.length;
+  return d.fotos.map((id, i) => `<div class="ph"><img src="${blobUrl(id)}" alt="">${i===0?"<em>Portada</em>":""}<button type="button" data-act="rmPhoto" data-id="${id}" aria-label="Quitar foto">×</button>${n > 1 ? `<span class="phmv">${i>0?`<button type="button" data-act="mvPhoto" data-i="${i}" data-d="-1" aria-label="Mover foto ${i+1} a la izquierda">‹</button>`:""}${i<n-1?`<button type="button" data-act="mvPhoto" data-i="${i}" data-d="1" aria-label="Mover foto ${i+1} a la derecha">›</button>`:""}</span>` : ""}</div>`).join("")
     + (S.assets ? `<label class="addph"><input type="file" id="ph-in" accept="image/*" multiple data-act-change="addPhotos">+ Foto</label>` : `<p class="hint">Solo quien puede editar el recetario sube fotos.</p>`);
 }
 function editHTML(){
@@ -1700,7 +1716,7 @@ function editHTML(){
     <div class="field"><label class="lbl">Estado</label><div class="seg" id="e-estado">
       <button type="button" data-act="setEstado" data-v="por_probar" aria-pressed="${S.draft.estado!=="probada"}">Por probar</button>
       <button type="button" data-act="setEstado" data-v="probada" aria-pressed="${S.draft.estado==="probada"}">Ya la hemos probado</button></div></div>
-    <div class="field"><span class="lbl">Fotos (la primera es la portada)</span><div class="photos" id="photos">${photosHTML()}</div></div>
+    <div class="field"><span class="lbl">Fotos del plato (la primera es la portada)</span><div class="photos" id="photos">${photosHTML()}</div></div>
     <div class="field"><label class="lbl" for="e-desc">Descripción</label><textarea id="e-desc" rows="2">${esc(r.descripcion||"")}</textarea></div>
     <div class="grid2">
       <div class="field"><label class="lbl" for="e-cat">Categoría</label><select id="e-cat"><option value="">Sin categoría</option>${CAT_KEYS.map(k=>`<option value="${k}"${r.categoria===k?" selected":""}>${CATS[k]}</option>`).join("")}</select></div>
@@ -2770,6 +2786,7 @@ const ACT = {
   tUtens(b){ const u = b.dataset.u, a = S.draft.utensilios; const i = a.indexOf(u); if (i >= 0) a.splice(i, 1); else a.push(u); b.setAttribute("aria-pressed", String(i < 0)); },
   classify(){ closeSheet(); classifySheet(); },
   heroPick(b){ const h = $("#hero"); if (h) h.src = blobUrl(b.dataset.id); },
+  mvPhoto(b){ const f = S.draft.fotos, i = +b.dataset.i, j = i + (+b.dataset.d); if (j < 0 || j >= f.length) return; [f[i], f[j]] = [f[j], f[i]]; $("#photos").innerHTML = photosHTML(); const nb = $(`#photos [data-act="mvPhoto"][data-i="${j}"][data-d="${b.dataset.d}"]`) || $(`#photos [data-act="mvPhoto"][data-i="${j}"]`); if (nb) nb.focus(); },
   rmPhoto(b){ const d = S.draft; d.fotos = d.fotos.filter(x => x !== b.dataset.id); d.removed.push(b.dataset.id); $("#photos").innerHTML = photosHTML(); },
   cook(){ openCook(); },
   closeCook(){ closeCook(); },
@@ -2797,6 +2814,16 @@ document.addEventListener("change", async e => {
       row.dataset[k] = id; if (S.draft) S.draft.added.push(id);
     } catch(err){ toast(err && err.code === "too_large" ? "El archivo es demasiado grande" : err && err.code === "quota_or_state" ? "No queda espacio para archivos" : "No se pudo subir el archivo"); }
     box.innerHTML = stepMediaHTML({foto: row.dataset.foto});
+    return;
+  }
+  if (t.id === "hero-in" && t.files.length){
+    const r = getR(S.currentId), box = $("#heroadd"); if (!r) return;
+    if (box) box.innerHTML = `<span class="status"><span class="spin"></span>Subiendo la foto…</span>`;
+    try {
+      const id = await uploadImage(t.files[0]);
+      await S.db.doc("recetas/" + r.id).update({fotos: [id, ...(r.fotos || [])], actualizadaEn: new Date().toISOString()});
+      toast("Foto añadida");
+    } catch(err){ toast(err && err.code === "too_large" ? "El archivo es demasiado grande" : err && err.code === "quota_or_state" ? "No queda espacio para archivos" : "No se pudo subir la foto"); render(); }
     return;
   }
   if (t.id === "ph-in" && t.files.length){

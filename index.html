@@ -293,6 +293,13 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 .cenefa{display:none}
 .iconbtn{border-radius:999px;box-shadow:var(--shadow);border-color:transparent}
 .iconbtn.wide{border-radius:999px}
+.syncpill{align-self:flex-start;max-width:100%;margin-top:4px;min-height:32px;padding:0 12px 0 9px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink-2);font:inherit;font-size:.8rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.syncpill svg{width:16px;height:16px;flex:none;color:var(--cobalt)}
+.syncpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .syncpill span{font-size:.8rem}
+.syncpill.spin svg,.iconbtn.spin svg{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.syncpill.spin svg,.iconbtn.spin svg{animation:none}.syncpill.spin{opacity:.6}}
 .search input{height:50px;border-radius:16px;border-color:transparent;box-shadow:var(--shadow);font-size:1rem}
 .search svg{top:14px}
 .tabs{border-radius:14px;margin-bottom:12px}
@@ -900,6 +907,15 @@ window.RECETARIO_DROPBOX_KEY = "";
     connect: (appKey, path) => DBX.connect(String(appKey || "").trim(), path),
     disconnect: async () => { sset({}); if (dirHandle){ dirHandle = null; try { await idbDel("docs", DIRKEY); } catch(e){} } SYNC.setStatus({state: "off"}); },
     runNow: () => SYNC.run(),
+    /* «Actualizar» a mano: pide permiso a la carpeta si hace falta, espera a que acabe y cuenta lo nuevo */
+    async refresh(){
+      const n = () => { let r = 0, f = 0; for (const [p, d] of docs) if (p.startsWith("recetas/") && d) r++; f = urls.size; return {r, f}; };
+      if (sget().prov === "carpeta" && dirHandle && !(await fsPerm(true))){ SYNC.setStatus({state: "error", msg: "La app necesita permiso para volver a usar la carpeta. Pulsa «Dar acceso a la carpeta» en Ajustes."}); return {ok: false, msg: "Sin permiso para la carpeta"}; }
+      while (SYNC.busy) await new Promise(r => setTimeout(r, 200));
+      const a = n(); SYNC.dirty = true; await SYNC.run(); const b = n();
+      const st = SYNC.status;
+      return st.state === "error" ? {ok: false, msg: st.msg} : {ok: true, recetas: b.r - a.r, fotos: Math.max(0, b.f - a.f)};
+    },
     redirectURI
   };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") SYNC.check(); else SYNC.flush(); });
@@ -992,6 +1008,7 @@ ${RULES}
 - Si falta algo importante (raciones, cantidades), pregúntame antes de generar el JSON.`;
 
 const ICON = {
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8"/></svg>',
   cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -1233,7 +1250,9 @@ function listShell(){
     .concat(CAT_KEYS.map(k => `<button class="chip" data-act="cat" data-cat="${k}" aria-pressed="${S.cat===k}">${CATS[k]}</button>`)).join("");
   return `
   <header class="top">
-    <div class="brand"><h1>Recetario da Casa</h1><span id="syncline">${syncLabel()}</span></div>
+    <div class="brand"><h1>Recetario da Casa</h1>${window.__sync && window.__sync.connected()
+      ? `<button type="button" id="syncbtn" class="syncpill" data-act="syncRefresh" title="Volver a leer la carpeta: recetas y fotos de los demás">${ICON.refresh}<span id="syncline">${syncPill()}</span></button>`
+      : `<span id="syncline">${syncLabel()}</span>`}</div>
     <button class="iconbtn" data-act="settings" aria-label="Ajustes">${ICON.gear}</button>
     <button class="iconbtn" data-act="mainMenu" aria-label="Más opciones">${ICON.dots}</button>
   </header>
@@ -2529,16 +2548,24 @@ function syncLabel(){
   const t = st.at || sy.info().lastSync;
   return t ? `Guardado ${donde} ${relTime(t)}` : `Conectado ${donde}`;
 }
+/* Texto corto del botón «Actualizar» de la cabecera */
+function syncPill(){
+  const sy = window.__sync, st = sy.status();
+  if (st.state === "busy") return "Actualizando…";
+  if (st.state === "error") return "Sin guardar: toca para reintentar";
+  const t = st.at || sy.info().lastSync;
+  return t ? `Actualizar · ${relTime(t)}` : "Actualizar recetas";
+}
 function syncBoxHTML(){
   const sy = window.__sync, info = sy.info(), st = sy.status(), fixed = sy.fixedKey();
   if (sy.connected() && info.prov === "carpeta") return `<span class="lbl">Guardar en una carpeta del móvil</span>
     <p class="small" style="margin:0">Conectado a la carpeta <b>${esc(info.name)}</b> (archivo recetario.json y subcarpeta fotos).</p>
     <p class="small ${st.state === "error" ? "err" : "muted"}" id="sy-status" style="margin:0">${esc(st.state === "error" ? st.msg : syncLabel())}</p>
-    <div class="row-btns">${st.state === "error" && /permiso/.test(st.msg || "") ? `<button class="btn primary" data-act="syncGrant">Dar acceso a la carpeta</button>` : ""}<button class="btn" data-act="syncNow">Guardar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
+    <div class="row-btns">${st.state === "error" && /permiso/.test(st.msg || "") ? `<button class="btn primary" data-act="syncGrant">Dar acceso a la carpeta</button>` : ""}<button class="btn primary" data-act="syncRefresh">Actualizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
   if (sy.connected()) return `<span class="lbl">Guardar en Dropbox</span>
     <p class="small" style="margin:0">Conectado. Archivo: <b>${esc(info.path)}/recetario.json</b></p>
     <p class="small ${st.state === "error" ? "err" : "muted"}" id="sy-status" style="margin:0">${esc(st.state === "error" ? st.msg : syncLabel())}</p>
-    <div class="row-btns"><button class="btn" data-act="syncNow">Sincronizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
+    <div class="row-btns"><button class="btn primary" data-act="syncRefresh">Actualizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
   return `<span class="lbl">Guardar en Dropbox</span>
     <p class="hint">Las recetas se guardan en el archivo recetario.json dentro de la carpeta que elijas, con las fotos en una subcarpeta. Si compartes esa carpeta en Dropbox con la familia, todos usáis el mismo recetario.</p>
     ${fixed ? "" : `<label class="lbl" for="sy-key">Clave de la app de Dropbox (App key)</label><input id="sy-key" class="inp" autocomplete="off" value="${esc(info.appKey)}">`}
@@ -2552,7 +2579,8 @@ function syncBoxHTML(){
       : `<p class="hint">Este navegador no deja usar carpetas del móvil (pasa en iPhone y en Firefox). Usa Dropbox o, en Android, abre la app con Chrome.</p>`}`;
 }
 window.addEventListener("recetario-sync", () => {
-  const l = document.getElementById("syncline"); if (l) l.textContent = syncLabel();
+  const l = document.getElementById("syncline"); if (l) l.textContent = document.getElementById("syncbtn") ? syncPill() : syncLabel();
+  const sb = document.getElementById("syncbtn"); if (sb){ const busy = window.__sync.status().state === "busy"; sb.classList.toggle("spin", busy); sb.setAttribute("aria-busy", busy ? "true" : "false"); }
   const b = document.getElementById("sy-box"); if (b && !b.contains(document.activeElement)) b.innerHTML = syncBoxHTML();
 });
 setInterval(() => { const l = document.getElementById("syncline"); if (l) l.textContent = syncLabel(); }, 60000);
@@ -2689,6 +2717,16 @@ const EXTRA_ACT = {
   async syncFolder(){
     try { const ok = await window.__sync.pickFolder(); if (ok){ toast("Carpeta conectada"); const b = $("#sy-box"); if (b) b.innerHTML = syncBoxHTML(); } }
     catch(e){ toast("No se pudo usar esa carpeta. Prueba con otra, por ejemplo dentro de Documentos."); }
+  },
+  async syncRefresh(){
+    const sy = window.__sync; if (!sy || !sy.connected()){ toast("Primero conecta una carpeta o Dropbox en ⚙ Ajustes"); return; }
+    toast(sy.info().prov === "carpeta" ? "Actualizando desde la carpeta…" : "Actualizando desde Dropbox…");
+    const r = await sy.refresh();
+    if (!r.ok){ toast(r.msg || "No se pudo actualizar"); return; }
+    const partes = [];
+    if (r.recetas > 0) partes.push(`${r.recetas} ${r.recetas === 1 ? "receta nueva" : "recetas nuevas"}`);
+    if (r.fotos > 0) partes.push(`${r.fotos} ${r.fotos === 1 ? "foto nueva" : "fotos nuevas"}`);
+    toast(partes.length ? "Actualizado: " + partes.join(" y ") : "Todo al día");
   },
   async syncGrant(){ const ok = await window.__sync.grant(); toast(ok ? "Acceso concedido" : "Sin permiso para la carpeta"); },
   syncOff(){

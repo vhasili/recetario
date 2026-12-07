@@ -38,7 +38,14 @@ La app crea `recetario.json` en esa carpeta (y las fotos en `fotos/`). Sin conex
 - **Al volver a la app** o a la ventana del navegador, mira si otro dispositivo ha cambiado algo.
 - **Con la app abierta**, lo comprueba cada 30 segundos. Solo descarga el archivo si ha cambiado, así que apenas gasta datos.
 
-En ⚙ Ajustes puedes ver cuándo se guardó por última vez y forzarlo con **Sincronizar ahora** (con una carpeta del móvil, **Guardar ahora**).
+**Actualizar a mano:** debajo del título «Recetario da Casa» hay un botón **↻ Actualizar** que indica cuándo se actualizó por última vez (por ejemplo «Actualizar · hace 5 min»). Al tocarlo, la app vuelve a leer la carpeta (o Dropbox) en ese momento:
+- descarga las recetas y fotos que hayan añadido los demás;
+- sube lo que tengas pendiente;
+- al terminar avisa de lo que ha llegado, por ejemplo «Actualizado: 1 receta nueva y 1 foto nueva», o «Todo al día» si no había nada.
+
+Con una carpeta del móvil, si la app ha perdido el permiso, al tocarlo lo vuelve a pedir. El mismo botón está en ⚙ Ajustes como **Actualizar ahora**.
+
+Si alguien ve un aviso de error en lugar de «Actualizar», que toque el botón para reintentar o mire el motivo en ⚙ Ajustes.
 
 **Compartir con la familia:** en Dropbox, comparte la carpeta `Recetario` con su correo. Cada uno la acepta, instala la app, entra en Ajustes y conecta su propio Dropbox con la misma carpeta. **Todos tienen que escribir exactamente el mismo nombre de carpeta.** Si en el Dropbox de alguien la carpeta compartida aparece con otro nombre, por ejemplo `/Recetario (1)`, tiene que escribir ese nombre, porque si no cada uno usará un archivo distinto y no verá las recetas de los demás. Si dos personas cambian cosas a la vez, se juntan: gana el cambio más reciente de cada receta y se suman las notas de todos. Lo que se borra en un móvil se borra en los demás.
 

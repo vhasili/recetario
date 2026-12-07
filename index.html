@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1c3fa8">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Recetario familiar: recetas probadas y por probar, modo cocina, menú semanal y lista de la compra.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -15,30 +16,30 @@
 <title>Recetario da Casa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: una sola columna tipo app móvil; cabecera fija con cenefa de loza azul, lista de fichas, hojas inferiores para acciones, modo cocina a pantalla completa */
 :root{
-  --bg:#f5f7fc; --surface:#ffffff; --surface-2:#edf1f9; --ink:#15203b; --ink-2:#4b5675; --line:#d9dfec;
-  --cobalt:#1c3fa8; --cobalt-ink:#ffffff; --cobalt-soft:#e2e9fb;
-  --ok:#2c7a4c; --ok-soft:#e0f1e6; --wait:#9a6300; --wait-soft:#fbedd2; --danger:#b3261e; --star:#d89a00;
-  --shadow:0 1px 2px rgba(21,32,59,.06),0 6px 20px rgba(21,32,59,.07);
-  --f-display:"Young Serif",Georgia,"Times New Roman",serif;
-  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --r:14px; --hb:0px;
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#ece8df; --ink:#1a1f2b; --ink-2:#4f5667; --line:#e4e1d8;
+  --cobalt:#1e3fa0; --cobalt-ink:#ffffff; --cobalt-soft:#e6ebf8;
+  --ok:#1f5e38; --ok-soft:#e1f0e6; --wait:#7a4600; --wait-soft:#fbedd3; --danger:#b3261e; --star:#a86f00;
+  --shadow:0 1px 2px rgba(26,31,43,.05),0 8px 24px rgba(26,31,43,.06);
+  --f-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:18px; --hb:0px;
 }
 html.embedded{--hb:56px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d1221; --surface:#151c30; --surface-2:#1c2540; --ink:#e8ecf7; --ink-2:#a6b0ca; --line:#29334f;
-  --cobalt:#8ea8ff; --cobalt-ink:#0d1221; --cobalt-soft:#1e2a52;
-  --ok:#7ed1a0; --ok-soft:#14301f; --wait:#f0c264; --wait-soft:#372b10; --danger:#ff8a80; --star:#f3c14e;
-  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
+  --bg:#12151c; --surface:#1b1f29; --surface-2:#252a36; --ink:#f3f1ec; --ink-2:#b5bbcb; --line:#2e3442;
+  --cobalt:#9db0ff; --cobalt-ink:#12151c; --cobalt-soft:#232c4a;
+  --ok:#7ed1a0; --ok-soft:#173022; --wait:#f0c264; --wait-soft:#3a2d12; --danger:#ff8a80; --star:#f3c14e;
+  --shadow:0 1px 2px rgba(0,0,0,.35); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#0d1221; --surface:#151c30; --surface-2:#1c2540; --ink:#e8ecf7; --ink-2:#a6b0ca; --line:#29334f;
-  --cobalt:#8ea8ff; --cobalt-ink:#0d1221; --cobalt-soft:#1e2a52;
-  --ok:#7ed1a0; --ok-soft:#14301f; --wait:#f0c264; --wait-soft:#372b10; --danger:#ff8a80; --star:#f3c14e;
-  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;
+  --bg:#12151c; --surface:#1b1f29; --surface-2:#252a36; --ink:#f3f1ec; --ink-2:#b5bbcb; --line:#2e3442;
+  --cobalt:#9db0ff; --cobalt-ink:#12151c; --cobalt-soft:#232c4a;
+  --ok:#7ed1a0; --ok-soft:#173022; --wait:#f0c264; --wait-soft:#3a2d12; --danger:#ff8a80; --star:#f3c14e;
+  --shadow:0 1px 2px rgba(0,0,0,.35); color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;
@@ -170,6 +171,12 @@ a{color:var(--cobalt)}
 .prow .tmin{grid-column:1/2;display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--ink-2)}
 .prow .tmin input{width:90px;min-height:38px}
 .del{width:40px;height:44px;border:0;background:none;color:var(--danger);font-size:1.3rem}
+.prow .pctl{grid-column:2;grid-row:1/span 3;display:flex;flex-direction:column;align-items:center;gap:2px}
+.irow .ictl{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+.irow .mv{width:34px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-2);font-size:.95rem;line-height:1}
+#ing-list .irow:first-child [data-act=ingUp],#ing-list .irow:last-child [data-act=ingDown]{visibility:hidden}
+.prow .mv{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-2);font-size:1.05rem;line-height:1}
+#step-list .prow:first-child [data-act=stepUp],#step-list .prow:last-child [data-act=stepDown]{visibility:hidden}
 .photos{display:flex;gap:8px;flex-wrap:wrap}
 .ph{position:relative;width:96px;height:96px}
 .ph img{width:96px;height:96px;object-fit:cover;border-radius:10px}
@@ -275,12 +282,156 @@ ul.plain{margin:0;padding-left:18px;color:var(--ink-2);font-size:.92rem}
 .menu.pick{max-height:34dvh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px}
 .inp{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;background:var(--surface)}
 @media (prefers-reduced-motion: reduce){.spin,.timer.done{animation:none}}
-@media (min-width:600px){.card{grid-template-columns:96px 1fr}.thumb{width:96px;height:96px}}
+/* ===== Estilo 2026: más visual, fotos protagonistas, tarjetas suaves ===== */
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}
+.lbl{letter-spacing:.06em;font-weight:600}
+.top{padding-block:16px 12px}
+.brand h1{font-size:1.75rem;color:var(--ink)}
+.brand span{font-size:.82rem}
+.brand h1{font-size:clamp(1.45rem,6.2vw,1.8rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.cenefa{display:none}
+.iconbtn{border-radius:999px;box-shadow:var(--shadow);border-color:transparent}
+.iconbtn.wide{border-radius:999px}
+.search input{height:50px;border-radius:16px;border-color:transparent;box-shadow:var(--shadow);font-size:1rem}
+.search svg{top:14px}
+.tabs{border-radius:14px;margin-bottom:12px}
+.tabs button{border-radius:10px;font-weight:600;padding:7px 2px}
+.tabs button b{font-family:var(--f-body);font-weight:700;font-size:1rem}
+.chips{gap:8px}
+.chip{padding:8px 14px;font-size:.9rem;min-height:38px;display:inline-flex;align-items:center;gap:6px;border-color:var(--line)}
+.chip svg{width:16px;height:16px}
+.chip[aria-pressed="true"]{font-weight:600}
+.sortrow select{font-weight:600}
+/* Recetas en cuadrícula con foto arriba; la primera, destacada */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cards > li{min-width:0}
+.cards > li:first-child{grid-column:1/-1}
+.card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;border:0;border-radius:var(--r);overflow:hidden;height:100%}
+.card .thumb{width:100%;height:auto;aspect-ratio:4/3;border-radius:0;font-size:2.6rem}
+.cards > li:first-child .thumb{aspect-ratio:16/9;font-size:3.4rem}
+.card .body{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;min-width:0}
+.card .t{font-size:1rem;line-height:1.25;margin:0;font-weight:600}
+.cards > li:first-child .t{font-size:1.25rem}
+.card .m{font-size:.8rem;gap:4px 8px}
+.thumb.t1{background:#e8d9bf;color:#7a6440}.thumb.t2{background:#dce3ee;color:#3e4c66}.thumb.t3{background:#e4e9d9;color:#4f5a38}.thumb.t4{background:#efdcd5;color:#7a4a3c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .thumb.t1{background:#3a3226;color:#e8d9bf} :root:not([data-theme="light"]) .thumb.t2{background:#28303f;color:#c9d3e6} :root:not([data-theme="light"]) .thumb.t3{background:#2e3426;color:#d5ddc4} :root:not([data-theme="light"]) .thumb.t4{background:#3b2a25;color:#efcfc4}}
+:root[data-theme="dark"] .thumb.t1{background:#3a3226;color:#e8d9bf} :root[data-theme="dark"] .thumb.t2{background:#28303f;color:#c9d3e6} :root[data-theme="dark"] .thumb.t3{background:#2e3426;color:#d5ddc4} :root[data-theme="dark"] .thumb.t4{background:#3b2a25;color:#efcfc4}
+.pill{font-weight:600;padding:3px 9px}
+.empty{border-style:solid;border-color:transparent;box-shadow:var(--shadow)}
+.btn{border-radius:14px;font-weight:600;min-height:48px}
+.btn.primary{box-shadow:0 6px 16px rgba(30,63,160,.22)}
+.fab{border-radius:18px;font-weight:600;padding:16px 20px;box-shadow:0 10px 24px rgba(30,63,160,.32)}
+/* Ficha */
+/* Foto de la ficha a todo el ancho en el móvil; en pantallas anchas, dentro de la columna */
+.hero{aspect-ratio:4/3;border-radius:0 0 24px 24px;box-shadow:none;width:100vw;max-width:none;margin-inline:calc(50% - 50vw)}
+.hero + .gallery{margin-top:10px}
+/* Botones de la ficha encima de la foto; siguen fijos arriba al bajar */
+.top.over{background:transparent;pointer-events:none;height:72px;margin-bottom:-72px;padding-inline:0}
+.top.over > *{pointer-events:auto}
+.top.over .textbtn{background:var(--surface);color:var(--ink);border-radius:999px;height:44px;padding:0 16px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.top.over .iconbtn{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+@media (min-width:760px){.top.over{padding-inline:12px}}
+@media (min-width:760px){.hero{width:100%;max-width:100%;margin-inline:0;border-radius:22px;box-shadow:var(--shadow);max-height:520px}}
+.dhead h1{font-size:clamp(1.75rem,6.4vw,2.4rem);line-height:1.12}
+.metas{gap:8px;background:none;border:0;border-radius:0;overflow:visible}
+.metas div{border-radius:14px;box-shadow:var(--shadow);padding:10px 6px}
+.metas b{font-family:var(--f-body);font-weight:700;font-size:1.02rem}
+.metas span{font-weight:600}
+.metas .servtile{display:flex;flex-direction:column;gap:2px;padding:6px 6px 6px 10px;text-align:left}
+.servtile .srow{display:flex;align-items:center;justify-content:space-between;gap:4px;background:none;box-shadow:none;padding:0;border-radius:0}
+.servtile button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.15rem;font-weight:700;line-height:1;flex:none}
+.servtile output{font-weight:700;font-size:1.02rem;font-variant-numeric:tabular-nums;text-align:center;min-width:0}
+.panel{border:0;box-shadow:var(--shadow);padding:16px}
+.panel h2{font-size:1.25rem}
+.stepper{border-radius:999px}
+.stepper button{background:var(--surface)}
+.ing{align-items:center;padding:10px 0}
+.ing .q{color:var(--ink);font-weight:700}
+.ings .grp{font-weight:600;padding-top:12px}
+.steps li{gap:12px;padding:12px 0}
+.steps li::before{background:var(--cobalt);color:var(--cobalt-ink);font-family:var(--f-body);font-weight:700;font-size:.9rem}
+.tchip{border:0;background:var(--wait-soft);color:var(--wait);font-weight:600;padding:6px 12px}
+.cookbar{background:linear-gradient(transparent,var(--bg) 35%)}
+.cookbar .btn{min-height:54px;border-radius:16px}
+/* Editor */
+.field input,.field select,.field textarea,.irow input,.prow textarea,.prow input,.inp{border-radius:12px}
+#step-list{counter-reset:paso}
+#step-list .prow{grid-template-columns:30px 1fr 40px;column-gap:10px}
+#step-list .prow::before{counter-increment:paso;content:counter(paso);grid-row:1;width:28px;height:28px;margin-top:8px;border-radius:50%;background:var(--cobalt);color:var(--cobalt-ink);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+#step-list .prow > textarea{grid-column:2}
+#step-list .prow .tmin,#step-list .prow .pmedia{grid-column:2}
+#step-list .prow .pctl{grid-column:3}
+.irow .mv,.prow .mv{border-radius:10px}
+.sheet .inner{border:0;box-shadow:var(--shadow)}
+.day{border:0;box-shadow:var(--shadow)}
+.timer{border-radius:16px}
+.toast{border-radius:14px}
+/* Modo cocina: siempre oscuro y con letra grande */
+.cook{--bg:#141a2a;--surface:#232b40;--surface-2:#2a3247;--ink:#f3f1ec;--ink-2:#b5bbcb;--line:#39425a;--cobalt:#8fa6ff;--cobalt-ink:#141a2a;--cobalt-soft:#232c4a;--ok:#7ed1a0;--ok-soft:#173022;--wait:#f0c264;--wait-soft:#3a2d12;color:var(--ink);color-scheme:dark}
+.cook .iconbtn{background:var(--surface);box-shadow:none}
+.prog{height:6px;border-radius:3px}
+.cbody .num{font-family:var(--f-body);font-weight:600;font-size:.95rem;color:var(--ink-2)}
+.cbody .txt{font-family:var(--f-display);font-weight:500}
+.cbody .tchip{background:var(--wait);color:#2a1e00}
+.cnav .btn{border-radius:18px}
+.tnote{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--wait-soft);color:var(--wait);font-size:.9rem;font-weight:500;line-height:1.4}
+.tnote svg{width:18px;height:18px;flex:none;margin-top:1px}
+.cbody .tnote{margin:0}
+.ctimer{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;border-radius:20px;background:var(--surface)}
+.ctimer .cti{width:30px;height:30px;color:var(--wait);flex:none}
+.ctimer .cmid{flex:1;min-width:0;display:flex;flex-direction:column}
+.ctimer .cmid span{font-size:.85rem;color:var(--ink-2)}
+.ctimer .cmid b{font-size:1.9rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ctimer .cbtn{border:0;border-radius:999px;min-height:46px;padding:0 20px;background:var(--wait);color:#2a1e00;font-weight:700;font-size:1rem;flex:none}
+.ctimer .cx{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;flex:none}
+.ctimer .cx svg{width:18px;height:18px}
+.cbody{padding-bottom:4px}
+.cbody .cnav{margin-top:auto;position:sticky;bottom:0;padding-top:12px;background:var(--bg)}
+@media (min-width:600px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);margin:-4px -4px 0}
+.dtabs button{border:0;background:none;min-height:46px;font-size:1rem;font-weight:500;color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dtabs button[aria-selected="true"]{color:var(--cobalt);font-weight:700;border-bottom-color:var(--cobalt)}
+/* Editor como en el diseño */
+.edtop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);border-bottom:1px solid var(--line);margin-bottom:16px}
+.edtop .textbtn{justify-self:start;color:var(--ink-2);font-weight:500}
+.edtop h1{font-size:1.15rem;text-align:center;white-space:nowrap}
+.edtop .savebtn{justify-self:end;border:0;border-radius:999px;min-height:40px;padding:0 18px;background:var(--cobalt);color:var(--cobalt-ink);font-weight:700}
+.edtop .savebtn:disabled{opacity:.6}
+.ph,.ph img,.addph{width:84px;height:84px;border-radius:14px}
+.addph{border:1.5px dashed var(--line);font-weight:600;color:var(--ink-2);background:transparent}
+.irow{grid-template-columns:62px 72px minmax(0,1fr) auto;align-items:center;gap:6px;padding:10px 0}
+.irow .i-nombre{grid-column:3/5}
+.irow .i-nota{grid-column:1/4;grid-row:2}
+.irow .ictl{grid-column:4;grid-row:2;gap:4px}
+.irow.grp{grid-template-columns:minmax(0,1fr) auto}
+.irow.grp .ictl{grid-column:2;grid-row:1}
+.irow .mv,.prow .mv{width:32px;height:36px;border-radius:10px}
+.irow .mv.del,.prow .mv.del{border:0;color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent);font-size:1.15rem}
+#step-list .prow{grid-template-columns:30px minmax(0,1fr);padding:12px 0}
+.prow .pbar{grid-column:2;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#step-list .prow .pctl{grid-column:auto;grid-row:auto;flex-direction:row;gap:4px;margin-left:auto}
+.prow .mv{width:30px}
+.prow .tmin{display:inline-flex;align-items:center;gap:4px;background:var(--wait-soft);color:var(--wait);border-radius:999px;padding:4px 10px 4px 8px;font-weight:600;font-size:.88rem}
+.prow .tmin svg{width:16px;height:16px}
+.prow .tmin input{width:40px;min-height:30px;padding:4px 6px;text-align:center;border:0;background:var(--surface);border-radius:8px;font-weight:700;color:var(--ink)}
+.tabbar{position:fixed;z-index:7;left:0;right:0;bottom:var(--hb);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabbar button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.75rem;font-weight:500;color:var(--ink-2);border-radius:14px}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button[aria-current="page"]{color:var(--cobalt);font-weight:700}
+.tabbar button[aria-current="page"] svg{background:var(--cobalt-soft);border-radius:999px;padding:3px 14px;width:52px;height:28px;box-sizing:border-box;margin-block:-3px}
+@media (min-width:760px){.tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(520px,100%);bottom:calc(12px + var(--hb));border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}}
+body.has-nav .fab{bottom:calc(88px + env(safe-area-inset-bottom,0px) + var(--hb))}
+body.has-nav .timers{bottom:calc(160px + env(safe-area-inset-bottom,0px) + var(--hb))}
+body.has-nav .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px) + var(--hb))}
+body.has-nav{padding-bottom:calc(170px + var(--hb))}
 </style>
 </head>
 <body>
 
 <main id="view" aria-live="polite"></main>
+<nav id="tabbar" class="tabbar" aria-label="Secciones" hidden></nav>
 <div id="timers" class="timers"></div>
 <div id="overlay"></div>
 <div id="toast" class="toast" hidden></div>
@@ -360,7 +511,7 @@ window.RECETARIO_DROPBOX_KEY = "";
       data._mod = now; docs.set(path, data); notify(path); await idbPut("docs", path, data);
       if (tomb[path]){ delete tomb[path]; await idbPut("docs", TOMB, tomb); }
     }
-    SYNC.later();
+    SYNC.dirty = true; SYNC.later();
   }
   function notifyAll(){ subs.forEach(s => { try { s.fn(s.type === "col" ? snapCol(s.path) : snapDoc(s.path)); } catch(e){ console.error(e); } }); }
   let ready = null;
@@ -550,6 +701,13 @@ window.RECETARIO_DROPBOX_KEY = "";
       if (r.status === 401 && retry !== false){ await this.token(true); return this.call(url, arg, body, false); }
       return r;
     },
+    async rev(path, retry){
+      const r = await fetch("https://api.dropboxapi.com/2/files/get_metadata", {method: "POST", headers: {"Authorization": "Bearer " + await this.token(), "Content-Type": "application/json"}, body: JSON.stringify({path})});
+      if (r.status === 401 && retry !== false){ await this.token(true); return this.rev(path, false); }
+      if (r.status === 409) return null;
+      if (!r.ok) throw {code: r.status === 429 ? "rate_limited" : "dropbox", message: (await r.text()).slice(0, 200)};
+      return (await r.json()).rev || null;
+    },
     async download(path){
       const r = await this.call("https://content.dropboxapi.com/2/files/download", {path});
       if (r.status === 409){ const t = await r.text(); if (/not_found/.test(t)) return null; throw {code: "dropbox", message: t}; }
@@ -582,6 +740,11 @@ window.RECETARIO_DROPBOX_KEY = "";
   }
   const stamp = f => f.lastModified + ":" + f.size;
   const FOLDER = {
+    async rev(path){
+      if (!(await fsPerm(false))) throw {code: "perm"};
+      try { const {d, name} = await walk(path, false); return stamp(await (await d.getFileHandle(name)).getFile()); }
+      catch(e){ if (e && (e.name === "NotFoundError" || e.name === "TypeMismatchError")) return null; throw e; }
+    },
     async download(path){
       if (!(await fsPerm(false))) throw {code: "perm"};
       try {
@@ -658,16 +821,27 @@ window.RECETARIO_DROPBOX_KEY = "";
     if (got) notifyAll();
   }
   const SYNC = {
-    status: {state: "off"}, timer: null, busy: false, again: false, justConnected: false,
+    status: {state: "off"}, timer: null, busy: false, again: false, justConnected: false, dirty: false, rev: undefined, checking: false,
     provider(){ const s = sget(); return window.__syncProvider || (s.prov === "dropbox" && s.refresh ? DBX : s.prov === "carpeta" && dirHandle ? FOLDER : null); },
     base(){ return window.__syncProvider ? (window.__syncBase || "/Recetario") : sget().prov === "carpeta" ? "" : sget().path; },
-    later(){ if (!this.provider()) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.run(), 2500); },
+    later(){ if (!this.provider()) return; clearTimeout(this.timer); this.timer = setTimeout(() => { this.timer = null; this.run(); }, 2500); },
+    /* Subir ya lo pendiente (al salir de la app, el temporizador de 2,5 s puede no llegar a ejecutarse) */
+    flush(){ if (!this.provider() || !(this.dirty || this.timer)) return; clearTimeout(this.timer); this.timer = null; this.run(); },
+    /* Mirar si otro dispositivo ha cambiado recetario.json; si no, no se descarga nada */
+    async check(){
+      const P = this.provider(); if (!P || this.busy || this.checking) return;
+      if (this.dirty || this.rev === undefined || typeof P.rev !== "function") return this.run();
+      this.checking = true;
+      try { const r = await P.rev(this.base() + "/recetario.json"); if (r !== this.rev) await this.run(); }
+      catch(e){ await this.run(); }
+      finally { this.checking = false; }
+    },
     setStatus(st){ this.status = st; try { window.dispatchEvent(new Event("recetario-sync")); } catch(e){} },
     async run(){
       const P = this.provider(); if (!P) return;
       if (this.busy){ this.again = true; return; }
       this.busy = true; this.setStatus({...this.status, state: "busy"});
-      const base = this.base();
+      const base = this.base(), wasDirty = this.dirty; this.dirty = false;
       try {
         await ready;
         for (let k = 0; k < 4; k++){
@@ -680,13 +854,14 @@ window.RECETARIO_DROPBOX_KEY = "";
           }
           const {out, changedRemote} = await mergeAll(R);
           await syncBlobs(P, base);
-          if (rem && !changedRemote) break;
-          try { await P.upload(base + "/recetario.json", new Blob([JSON.stringify(out)], {type: "application/json"}), rem ? rem.rev : null); break; }
+          if (rem && !changedRemote){ this.rev = rem.rev; break; }
+          try { this.rev = await P.upload(base + "/recetario.json", new Blob([JSON.stringify(out)], {type: "application/json"}), rem ? rem.rev : null); break; }
           catch(e){ if (e && e.code === "conflict" && k < 3) continue; throw e; }
         }
         sset({...sget(), lastSync: Date.now()});
         this.setStatus({state: "ok", at: Date.now()});
       } catch(e){
+        this.dirty = this.dirty || wasDirty; this.rev = undefined;
         console.error("sync", e);
         const c = e && e.code;
         this.setStatus({state: "error", msg:
@@ -718,9 +893,11 @@ window.RECETARIO_DROPBOX_KEY = "";
     runNow: () => SYNC.run(),
     redirectURI
   };
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") SYNC.later(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") SYNC.check(); else SYNC.flush(); });
+  window.addEventListener("pagehide", () => SYNC.flush());
+  window.addEventListener("focus", () => SYNC.check());
   window.addEventListener("online", () => SYNC.later());
-  setInterval(() => { if (document.visibilityState === "visible") SYNC.run(); }, 5 * 60 * 1000);
+  setInterval(() => { if (document.visibilityState === "visible") SYNC.check(); }, 30 * 1000);
 
   ready = (async () => {
     try {
@@ -806,6 +983,8 @@ ${RULES}
 - Si falta algo importante (raciones, cantidades), pregúntame antes de generar el JSON.`;
 
 const ICON = {
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8"/></svg>',
+  cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -1022,6 +1201,17 @@ function render(){
     if (!$("#editform", v)) v.innerHTML = editHTML();
   }
   if (S.cookOpen) renderCook();
+  renderNav();
+}
+/* Barra inferior: Recetas, Menú, Compra y Favoritas (solo en la lista y en el menú) */
+function renderNav(){
+  const nav = $("#tabbar"); if (!nav) return;
+  const show = S.view === "list" || S.view === "menu";
+  nav.hidden = !show; document.body.classList.toggle("has-nav", show);
+  if (!show) return;
+  const cur = S.view === "menu" ? (S.navShop ? "shop" : "menu") : (S.tab === "favoritas" ? "fav" : "rec");
+  const it = (k, act, icon, label) => `<button data-act="${act}"${cur === k ? ' aria-current="page"' : ""}>${icon}<span>${label}</span></button>`;
+  nav.innerHTML = it("rec", "navRec", ICON.book, "Recetas") + it("menu", "navMenu", ICON.cal, "Menú") + it("shop", "navShop", ICON.cart, "Compra") + it("fav", "navFav", ICON.heart, "Favoritas");
 }
 function go(view, id){
   S.view = view; if (id !== undefined) S.currentId = id;
@@ -1035,12 +1225,11 @@ function listShell(){
   return `
   <header class="top">
     <div class="brand"><h1>Recetario da Casa</h1><span id="syncline">${syncLabel()}</span></div>
-    <button class="iconbtn wide" data-act="openMenu">${ICON.cal}Menú</button>
     <button class="iconbtn" data-act="settings" aria-label="Ajustes">${ICON.gear}</button>
     <button class="iconbtn" data-act="mainMenu" aria-label="Más opciones">${ICON.dots}</button>
   </header>
   <div class="cenefa" aria-hidden="true"></div>
-  <div class="search">${ICON.search}<input id="q" type="search" placeholder="Busca por nombre o ingredientes: pollo, limón" value="${esc(S.q)}" autocomplete="off" aria-label="Buscar recetas"></div>
+  <div class="search">${ICON.search}<input id="q" type="search" placeholder="Busca receta o ingrediente" value="${esc(S.q)}" autocomplete="off" aria-label="Buscar recetas"></div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <div class="chips" id="chips">${chips}</div>
   <div class="chips" id="fbar"></div>
@@ -1084,10 +1273,11 @@ function cardHTML(r){
     ? `<span class="pill ok">Probada${avg ? ` · <span class="starline" aria-label="${avg.toFixed(1)} de 5">★ ${avg.toFixed(1).replace(".",",")}</span>` : ""}</span>`
     : `<span class="pill wait">Por probar</span>`;
   return `<li><button class="card" data-act="open" data-id="${r.id}">
-    ${foto ? `<img class="thumb" src="${blobUrl(foto)}" alt="" loading="lazy">` : `<span class="thumb" aria-hidden="true">${esc(r.titulo.charAt(0).toUpperCase())}</span>`}
-    <span style="min-width:0">
+    ${foto ? `<img class="thumb" src="${blobUrl(foto)}" alt="" loading="lazy">` : `<span class="thumb t${1 + [...r.titulo].reduce((a, c) => a + c.charCodeAt(0), 0) % 4}" aria-hidden="true">${esc(r.titulo.charAt(0).toUpperCase())}</span>`}
+    <span class="body">
       <span class="t" style="display:block">${esc(r.titulo)}</span>
-      <span class="m">${state}${tm ? `<span>${fmtMin(tm)}</span>` : ""}${r.raciones ? `<span>${fmtQty(r.raciones)} rac.</span>` : ""}${r.categoria ? `<span>${esc(CATS[r.categoria]||"")}</span>` : ""}${r.cocina ? `<span>${esc(r.cocina)}</span>` : ""}${(r.utensilios||[]).length ? `<span>${esc(r.utensilios.slice(0,2).join(", "))}</span>` : ""}${r.favorita ? `<span class="fav" aria-label="Favorita">♥</span>` : ""}</span>
+      <span class="m">${tm ? `<span>${fmtMin(tm)}</span>` : ""}${r.dificultad ? `<span>${esc(r.dificultad)}</span>` : ""}${r.raciones ? `<span>${fmtQty(r.raciones)} rac.</span>` : ""}${r.favorita ? `<span class="fav" aria-label="Favorita">♥</span>` : ""}</span>
+      <span class="m">${state}</span>
     </span></button></li>`;
 }
 function updateList(){
@@ -1152,6 +1342,14 @@ function stepTimer(p){
   const n = parseFloat((m[2]||m[1]).replace(",", "."));
   return /^h/i.test(m[3]) ? n*60 : n;
 }
+/* Aviso: al cambiar las raciones, los tiempos de la receta no se recalculan solos */
+function timeWarn(r){
+  if (!r.raciones) return "";
+  const n = servingsFor(r); if (n === r.raciones) return "";
+  return n > r.raciones
+    ? `Los tiempos son para ${fmtQty(r.raciones)} raciones. Con ${fmtQty(n)} raciones probablemente tengas que alargarlos: más cantidad tarda más en cocerse, hornearse o reducir. Compruébalo mientras cocinas.`
+    : `Los tiempos son para ${fmtQty(r.raciones)} raciones. Con ${fmtQty(n)} raciones probablemente tarde menos: vigila la cocción para que no se pase.`;
+}
 function detailHTML(r){
   const foto = r.fotos && r.fotos[0];
   const t = r.tiempos || {};
@@ -1166,9 +1364,13 @@ function detailHTML(r){
         ${S.uid && S.canWrite ? `<div><span class="lbl">Tu nota</span><br>${starsInput(mine||0, "rate")}</div>` : ""}
       </div>`
     : `<div class="panel tried"><div class="phead"><h2>Por probar</h2></div><p class="small muted" style="margin:0">Cuando la cocinéis, márcala como probada y dadle nota.</p>${S.canWrite ? `<button class="btn ok block" data-act="markTried">La hemos probado</button>` : ""}</div>`;
+  const dtab = S.detailTab === "steps" ? "steps" : "ings";
+  const metaTiles = [[t.preparacion_min, "Prep."], [t.coccion_min, "Cocción"], [t.reposo_min, "Reposo"]].filter(([v]) => v).map(([v, l]) => [fmtMin(v), l]);
+  if (!metaTiles.length) metaTiles.push([fmtMin(totalMin(r)) || "–", "Tiempo"]);
+  const nIngs = (r.ingredientes||[]).length, nSteps = (r.pasos||[]).length;
   const steps = (r.pasos||[]).map((p, i) => { const tm = stepTimer(p); return `<li><div><p>${esc(p.texto)}</p>${tm ? `<button class="tchip" data-act="timer" data-min="${tm}" data-label="${esc(r.titulo)} · paso ${i+1}">${ICON.clock}${fmtMin(tm)}</button>` : ""}${stepMedia(p)}</div></li>`; }).join("");
   return `
-  <header class="top">
+  <header class="top${foto ? " over" : ""}">
     <button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}${S.backTo === "menu" ? "Menú" : "Recetas"}</button>
     <span style="flex:1"></span>
     ${S.canWrite ? `<button class="iconbtn fav" data-act="fav" aria-label="${r.favorita?"Quitar de favoritas":"Marcar como favorita"}" aria-pressed="${!!r.favorita}">${r.favorita?ICON.heartOn:ICON.heart}</button>` : ""}
@@ -1177,27 +1379,31 @@ function detailHTML(r){
   ${foto ? `<img class="hero" id="hero" src="${blobUrl(foto)}" alt="Foto de ${esc(r.titulo)}">` : ""}
   ${(r.fotos||[]).length > 1 ? `<div class="gallery">${r.fotos.map((id,i) => `<button data-act="heroPick" data-id="${id}" aria-label="Ver foto ${i+1}"><img src="${blobUrl(id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
   <div class="dhead">
-    <div>${r.estado==="probada" ? `<span class="pill ok">Probada</span>` : `<span class="pill wait">Por probar</span>`} ${r.categoria ? `<span class="pill" style="background:var(--surface-2);color:var(--ink-2)">${esc(CATS[r.categoria])}</span>` : ""}${r.cocina ? ` <span class="pill" style="background:var(--surface-2);color:var(--ink-2)">Cocina ${esc(r.cocina.toLowerCase())}</span>` : ""}${(r.utensilios||[]).map(u => ` <span class="pill" style="background:var(--cobalt-soft);color:var(--cobalt)">${esc(u)}</span>`).join("")}</div>
+    <div>${r.estado==="probada" ? `<span class="pill ok">Probada</span>` : `<span class="pill wait">Por probar</span>`} ${r.categoria ? `<span class="pill" style="background:var(--surface-2);color:var(--ink-2)">${esc(CATS[r.categoria])}</span>` : ""}${r.cocina ? ` <span class="pill" style="background:var(--surface-2);color:var(--ink-2)">Cocina ${esc(r.cocina.toLowerCase())}</span>` : ""}${r.dificultad ? ` <span class="pill" style="background:var(--surface-2);color:var(--ink-2)">Dificultad ${esc(r.dificultad)}</span>` : ""}${(r.utensilios||[]).map(u => ` <span class="pill" style="background:var(--cobalt-soft);color:var(--cobalt)">${esc(u)}</span>`).join("")}</div>
     <h1>${esc(r.titulo)}</h1>
     ${r.descripcion ? `<p>${esc(r.descripcion)}</p>` : ""}
     <span class="src">${esc(srcLabel)}${src.autor ? ` · ${esc(src.autor)}` : ""}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">ver original</a>` : ""}</span>
   </div>
-  <div class="metas">
-    <div><b>${fmtMin(t.preparacion_min)}</b><span>Prep.</span></div>
-    <div><b>${fmtMin(t.coccion_min)}</b><span>Cocción</span></div>
-    <div><b>${fmtMin(t.reposo_min)}</b><span>Reposo</span></div>
-    <div><b>${esc(r.dificultad || "–")}</b><span>Dificultad</span></div>
-  </div>
-  ${tried}
-  <section class="panel">
-    <div class="phead"><h2>Ingredientes</h2>
-      <div class="stepper"><button data-act="serv" data-d="-1" aria-label="Menos raciones">−</button><output>${r.raciones ? `${fmtQty(servingsFor(r))} ${servingsFor(r)===1?"ración":"raciones"}` : `× ${fmtQty(servingsFor(r))}`}</output><button data-act="serv" data-d="1" aria-label="Más raciones">+</button></div>
+  <div class="metas" style="grid-template-columns:${metaTiles.map(() => "minmax(0,1fr)").join(" ")} minmax(128px,1.3fr)">
+    ${metaTiles.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}
+    <div class="servtile"><span>Raciones</span>
+      <div class="srow"><button data-act="serv" data-d="-1" aria-label="Menos raciones">−</button><output aria-live="polite" aria-label="${r.raciones ? `${fmtQty(servingsFor(r))} raciones` : `por ${fmtQty(servingsFor(r))}`}">${r.raciones ? fmtQty(servingsFor(r)) : "× " + fmtQty(servingsFor(r))}</output><button data-act="serv" data-d="1" aria-label="Más raciones">+</button></div>
     </div>
-    ${r.raciones && servingsFor(r) !== r.raciones ? `<p class="small muted" style="margin:0 0 4px">Cantidades recalculadas desde ${fmtQty(r.raciones)} raciones.</p>` : ""}
-    <ul class="ings">${ingsHTML(r, true)}</ul>
-  </section>
-  <section class="panel"><div class="phead"><h2>Preparación</h2></div>
-    ${steps ? `<ol class="steps">${steps}</ol>` : `<p class="muted small">Sin pasos todavía.</p>`}
+  </div>
+  ${timeWarn(r) ? `<p class="tnote" role="status">${ICON.clock}<span>${timeWarn(r)}</span></p>` : ""}
+  ${tried}
+  <section class="panel dtabs-panel">
+    <div class="dtabs" role="tablist" aria-label="Contenido de la receta">
+      <button role="tab" id="dt-ings" aria-controls="dp-ings" data-act="detailTab" data-t="ings" aria-selected="${dtab === "ings"}">Ingredientes${nIngs ? ` · ${nIngs}` : ""}</button>
+      <button role="tab" id="dt-steps" aria-controls="dp-steps" data-act="detailTab" data-t="steps" aria-selected="${dtab === "steps"}">Pasos${nSteps ? ` · ${nSteps}` : ""}</button>
+    </div>
+    <div role="tabpanel" id="dp-ings" aria-labelledby="dt-ings"${dtab === "ings" ? "" : " hidden"}>
+      ${r.raciones && servingsFor(r) !== r.raciones ? `<p class="small muted" style="margin:12px 0 0">Cantidades para ${fmtQty(servingsFor(r))} raciones (la receta es para ${fmtQty(r.raciones)}).</p>` : ""}
+      <ul class="ings">${ingsHTML(r, true)}</ul>
+    </div>
+    <div role="tabpanel" id="dp-steps" aria-labelledby="dt-steps"${dtab === "steps" ? "" : " hidden"}>
+      ${steps ? `<ol class="steps" style="margin-top:6px">${steps}</ol>` : `<p class="muted small" style="margin-top:12px">Sin pasos todavía.</p>`}
+    </div>
   </section>
   ${r.notas ? `<section class="panel"><div class="phead"><h2>Notas</h2></div><p class="notes">${esc(r.notas)}</p></section>` : ""}
   ${r.nuestraVersion ? `<section class="panel"><div class="phead"><h2>Nuestra versión</h2></div><p class="notes">${esc(r.nuestraVersion)}</p></section>` : ""}
@@ -1466,21 +1672,20 @@ function ingRow(i){ const n = ++rowSeq; return `<div class="irow" data-kind="ing
   <input class="i-cant" id="ic-${n}" inputmode="decimal" placeholder="Cant." value="${i.cantidad ?? ""}" aria-label="Cantidad">
   <input class="i-unid" id="iu-${n}" list="units" placeholder="Unidad" value="${esc(i.unidad||"")}" aria-label="Unidad">
   <input class="i-nombre" id="in-${n}" placeholder="Ingrediente" value="${esc(i.nombre||"")}" aria-label="Ingrediente">
-  <button type="button" class="del" data-act="delRow" aria-label="Quitar">×</button>
-  <input class="i-nota" id="io-${n}" placeholder="Nota (picada, a temperatura ambiente…)" value="${esc(i.nota||"")}" aria-label="Nota del ingrediente"></div>`; }
-function grpRow(g){ const n = ++rowSeq; return `<div class="irow grp" data-kind="grupo"><input id="ig-${n}" placeholder="Subtítulo: Masa, Relleno, Salsa…" value="${esc(g||"")}" aria-label="Subtítulo de grupo"><button type="button" class="del" data-act="delRow" aria-label="Quitar">×</button></div>`; }
+  <input class="i-nota" id="io-${n}" placeholder="Nota (opcional)" value="${esc(i.nota||"")}" aria-label="Nota del ingrediente"><div class="ictl"><button type="button" class="mv" data-act="ingUp" aria-label="Subir" title="Subir">↑</button><button type="button" class="mv" data-act="ingDown" aria-label="Bajar" title="Bajar">↓</button><button type="button" class="mv" data-act="ingInsert" aria-label="Añadir ingrediente debajo" title="Añadir ingrediente debajo">+</button><button type="button" class="mv del" data-act="delRow" aria-label="Quitar" title="Quitar">×</button></div></div>`; }
+function grpRow(g){ const n = ++rowSeq; return `<div class="irow grp" data-kind="grupo"><input id="ig-${n}" placeholder="Subtítulo: Masa, Relleno, Salsa…" value="${esc(g||"")}" aria-label="Subtítulo de grupo"><div class="ictl"><button type="button" class="mv" data-act="ingUp" aria-label="Subir" title="Subir">↑</button><button type="button" class="mv" data-act="ingDown" aria-label="Bajar" title="Bajar">↓</button><button type="button" class="mv" data-act="ingInsert" aria-label="Añadir ingrediente debajo" title="Añadir ingrediente debajo">+</button><button type="button" class="mv del" data-act="delRow" aria-label="Quitar" title="Quitar">×</button></div></div>`; }
 function stepMediaHTML(m){
   const f = m.foto;
   return f ? `<div class="ph sm"><img src="${blobUrl(f)}" alt=""><button type="button" data-act="rmStepMedia" data-k="foto" aria-label="Quitar foto del paso">×</button></div>`
     : S.assets ? `<label class="mbtn">+ Foto del paso<input type="file" accept="image/*" data-step-media="foto"></label>` : "";
 }
-function stepRow(p){ const n = ++rowSeq; return `<div class="prow" data-foto="${esc(p.foto||"")}"><textarea id="ps-${n}" placeholder="Describe el paso" aria-label="Paso">${esc(p.texto||"")}</textarea><button type="button" class="del" data-act="delRow" aria-label="Quitar paso">×</button>
-  <label class="tmin" for="pt-${n}">Temporizador <input id="pt-${n}" inputmode="decimal" placeholder="min" value="${p.temporizador_min ?? ""}"> min</label>
+function stepRow(p){ const n = ++rowSeq; return `<div class="prow" data-foto="${esc(p.foto||"")}"><textarea id="ps-${n}" placeholder="Describe el paso" aria-label="Paso">${esc(p.texto||"")}</textarea>
+  <div class="pbar"><label class="tmin" for="pt-${n}">${ICON.clock}<input id="pt-${n}" inputmode="decimal" placeholder="–" value="${p.temporizador_min ?? ""}" aria-label="Temporizador en minutos"> min</label><div class="pctl"><button type="button" class="mv" data-act="stepUp" aria-label="Subir paso" title="Subir">↑</button><button type="button" class="mv" data-act="stepDown" aria-label="Bajar paso" title="Bajar">↓</button><button type="button" class="mv" data-act="stepInsert" aria-label="Añadir paso debajo" title="Añadir paso debajo">+</button><button type="button" class="mv del" data-act="delRow" aria-label="Quitar paso" title="Quitar">×</button></div></div>
   <div class="pmedia">${stepMediaHTML(p)}</div></div>`; }
 function photosHTML(){
   const d = S.draft;
   return d.fotos.map((id, i) => `<div class="ph"><img src="${blobUrl(id)}" alt="">${i===0?"<em>Portada</em>":""}<button type="button" data-act="rmPhoto" data-id="${id}" aria-label="Quitar foto">×</button></div>`).join("")
-    + (S.assets ? `<label class="addph"><input type="file" id="ph-in" accept="image/*" multiple data-act-change="addPhotos">Añadir<br>fotos</label>` : `<p class="hint">Solo quien puede editar el recetario sube fotos.</p>`);
+    + (S.assets ? `<label class="addph"><input type="file" id="ph-in" accept="image/*" multiple data-act-change="addPhotos">+ Foto</label>` : `<p class="hint">Solo quien puede editar el recetario sube fotos.</p>`);
 }
 function editHTML(){
   const r = S.draft.base, t = r.tiempos || {}, f = r.fuente || {};
@@ -1489,7 +1694,7 @@ function editHTML(){
   if (!ingRows) ingRows = ingRow({}) + ingRow({}) + ingRow({});
   const steps = (r.pasos && r.pasos.length ? r.pasos : [{},{}]).map(stepRow).join("");
   return `
-  <header class="top"><button class="textbtn" data-act="cancelEdit">${ICON.back.replace("<svg","<svg width='20' height='20'")}Cancelar</button><span style="flex:1"></span><h2 style="font-size:1.2rem">${S.draft.id ? "Editar receta" : "Nueva receta"}</h2></header>
+  <header class="top edtop"><button class="textbtn" data-act="cancelEdit">Cancelar</button><h1>${S.draft.id ? "Editar receta" : "Nueva receta"}</h1><button type="submit" form="editform" class="savebtn" id="e-save">Guardar</button></header>
   <form id="editform" class="form" novalidate>
     <div class="field"><label class="lbl" for="e-titulo">Título</label><input id="e-titulo" value="${esc(r.titulo === "Receta sin título" ? "" : r.titulo||"")}" placeholder="Ej.: Empanada de zamburiñas" required></div>
     <div class="field"><label class="lbl">Estado</label><div class="seg" id="e-estado">
@@ -1512,7 +1717,7 @@ function editHTML(){
       <div class="field"><label class="lbl" for="e-coc">Cocción (min)</label><input id="e-coc" inputmode="decimal" value="${t.coccion_min ?? ""}"></div>
       <div class="field"><label class="lbl" for="e-rep">Reposo (min)</label><input id="e-rep" inputmode="decimal" value="${t.reposo_min ?? ""}"></div>
     </div>
-    <div class="panel" style="margin:0"><div class="phead"><h2>Ingredientes</h2></div>
+    <div class="panel" style="margin:0"><div class="phead"><h2>Ingredientes</h2><span class="small muted">Ordena con las flechas</span></div>
       <div id="ing-list">${ingRows}</div>
       <div class="row-btns" style="margin-top:10px"><button type="button" class="btn" data-act="addIng">+ Ingrediente</button><button type="button" class="btn" data-act="addGrp">+ Subtítulo</button></div></div>
     <div class="panel" style="margin:0"><div class="phead"><h2>Pasos</h2></div>
@@ -1526,7 +1731,6 @@ function editHTML(){
     </div>
     <div class="field"><label class="lbl" for="e-furl">Enlace original</label><input id="e-furl" type="url" inputmode="url" value="${esc(f.url||"")}"></div>
     <p class="err" id="e-err" hidden></p>
-    <div class="savebar"><button type="button" class="btn" data-act="cancelEdit">Cancelar</button><button type="submit" class="btn primary" id="e-save">Guardar receta</button></div>
   </form>`;
 }
 function utensChips(){
@@ -1554,7 +1758,7 @@ function collectDraft(){
 }
 async function saveDraft(){
   const d = collectDraft(), err = $("#e-err"), btn = $("#e-save");
-  if (!d.titulo){ err.textContent = "Ponle un título a la receta."; err.hidden = false; $("#e-titulo").focus(); return; }
+  if (!d.titulo){ err.textContent = "Ponle un título a la receta."; err.hidden = false; $("#e-titulo").focus(); $("#e-titulo").scrollIntoView({block: "center"}); return; }
   btn.disabled = true; btn.textContent = "Guardando…"; err.hidden = true;
   try {
     let id = S.draft.id;
@@ -1567,7 +1771,7 @@ async function saveDraft(){
     }
     if (S.assets) for (const a of S.draft.removed) { try { await S.assets.delete(a); } catch(e){} }
     S.draft = null; toast("Receta guardada"); go("detail", id);
-  } catch(e){ btn.disabled = false; btn.textContent = "Guardar receta"; err.textContent = dbErr(e); err.hidden = false; }
+  } catch(e){ btn.disabled = false; btn.textContent = "Guardar"; err.textContent = dbErr(e); err.hidden = false; err.scrollIntoView({block: "center"}); }
 }
 
 /* ---------- Modo cocina ---------- */
@@ -1589,7 +1793,8 @@ function renderCook(){
     body = `<span class="num">Terminado</span><p class="txt">¡Que aproveche!</p>${r.estado !== "probada" && S.canWrite ? `<button class="btn ok" data-act="markTried">La hemos probado</button>` : ""}`;
   } else {
     const p = pasos[i], tm = stepTimer(p);
-    body = `<span class="num">Paso ${i+1} de ${n}</span><p class="txt">${esc(p.texto)}</p>${tm ? `<button class="tchip" style="font-size:1rem;padding:8px 16px;align-self:flex-start" data-act="timer" data-min="${tm}" data-label="Paso ${i+1}">${ICON.clock}Temporizador ${fmtMin(tm)}</button>` : ""}${stepMedia(p)}`;
+    const lbl = `${r.titulo} · paso ${i+1}`;
+    body = `<span class="num">Paso ${i+1} de ${n}</span>${tm && timeWarn(r) ? `<p class="tnote">${ICON.clock}<span>Cocinas para ${fmtQty(servingsFor(r))} raciones y la receta es para ${fmtQty(r.raciones)}: ajusta el tiempo de este paso si hace falta.</span></p>` : ""}${stepMedia(p)}<p class="txt">${esc(p.texto)}</p>${tm ? `<div class="ctimer" id="ctimer" data-min="${tm}" data-label="${esc(lbl)}">${cookTimerHTML(lbl, tm)}</div>` : ""}`;
   }
   el.innerHTML = `<div class="ctop"><button class="iconbtn" data-act="closeCook" aria-label="Salir del modo cocina">${ICON.close}</button><h2>${esc(r.titulo)}</h2>
       <button class="iconbtn" data-act="cookIngs" aria-pressed="${!!S.cookIngs}" aria-label="Ver ingredientes">${ICON.list}</button></div>
@@ -1612,16 +1817,31 @@ function beep(){
 }
 function tickTimers(){
   const now = Date.now();
-  S.timers.forEach(t => { if (!t.done && now >= t.end){ t.done = true; beep(); t.lastBeep = now; } else if (t.done && now - (t.lastBeep||0) > 8000){ beep(); t.lastBeep = now; } });
+  S.timers.forEach(t => { if (!t.done && t.paused == null && now >= t.end){ t.done = true; beep(); t.lastBeep = now; } else if (t.done && now - (t.lastBeep||0) > 8000){ beep(); t.lastBeep = now; } });
   if (!S.timers.length){ clearInterval(S.tick); S.tick = null; }
   renderTimers();
 }
+const timerLeft = t => Math.max(0, Math.round((t.paused != null ? t.paused : t.end - Date.now())/1000));
+function fmtClock(sec){
+  const h = Math.floor(sec/3600), m = Math.floor(sec/60) % 60, s2 = String(sec%60).padStart(2,"0");
+  return h ? `${h}:${String(m).padStart(2,"0")}:${s2}` : `${String(m).padStart(2,"0")}:${s2}`;
+}
 function renderTimers(){
   $("#timers").innerHTML = S.timers.map(t => {
-    const left = Math.max(0, Math.round((t.end - Date.now())/1000));
-    const mm = String(Math.floor(left/60)).padStart(2,"0"), ss = String(left%60).padStart(2,"0");
-    return `<div class="timer${t.done?" done":""}" role="timer"><b>${t.done ? "¡Listo!" : mm+":"+ss}</b><span>${esc(t.label)}</span><button data-act="stopTimer" data-id="${t.id}">${t.done ? "Parar" : "Quitar"}</button></div>`;
+    return `<div class="timer${t.done?" done":""}" role="timer"><b>${t.done ? "¡Listo!" : fmtClock(timerLeft(t))}</b><span>${esc(t.label)}${t.paused != null ? " · en pausa" : ""}</span><button data-act="stopTimer" data-id="${t.id}">${t.done ? "Parar" : "Quitar"}</button></div>`;
   }).join("");
+  const c = $("#ctimer"); if (c) c.innerHTML = cookTimerHTML(c.dataset.label, parseFloat(c.dataset.min));
+}
+/* Tarjeta del temporizador en el modo cocina */
+function cookTimerHTML(label, min){
+  const t = S.timers.find(x => x.label === label);
+  const icon = `<svg class="cti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>`;
+  const sub = !t ? "Temporizador" : t.done ? "Tiempo cumplido" : t.paused != null ? "En pausa" : "En marcha";
+  const time = !t ? fmtClock(Math.round(min*60)) : t.done ? "¡Listo!" : fmtClock(timerLeft(t));
+  const btn = !t ? `<button class="cbtn" data-act="timer" data-min="${min}" data-label="${esc(label)}">Iniciar</button>`
+    : t.done ? `<button class="cbtn" data-act="stopTimer" data-id="${t.id}">Parar</button>`
+    : `<button class="cbtn" data-act="pauseTimer" data-id="${t.id}">${t.paused != null ? "Seguir" : "Pausar"}</button><button class="cx" data-act="stopTimer" data-id="${t.id}" aria-label="Quitar temporizador">${ICON.close}</button>`;
+  return `${icon}<div class="cmid"><span>${sub}</span><b role="timer">${time}</b></div>${btn}`;
 }
 
 /* ---------- Exportar ---------- */
@@ -2105,7 +2325,7 @@ function shopHTML(menu){
   if (!items.length && !ideas.length && !enCasa.length) return "";
   const done = menu.compra || {};
   const row = it => `<li class="ing${done[it.key] ? " done" : ""}"><input type="checkbox" id="sh-${it.key}" data-act="mShop" data-k="${it.key}"${done[it.key] ? " checked" : ""}><span class="q">${esc(qtyOf(it))}</span><label class="n" for="sh-${it.key}">${esc(it.nombre)}${it.de.size > 1 ? ` <span class="small muted">· ${it.de.size} platos</span>` : ""}</label></li>`;
-  return `<section class="panel"><div class="phead"><h2>Lista de la compra</h2><button class="textbtn" data-act="mCopyShop">Copiar</button></div>
+  return `<section class="panel" id="shop" style="scroll-margin-top:80px"><div class="phead"><h2>Lista de la compra</h2><button class="textbtn" data-act="mCopyShop">Copiar</button></div>
     <p class="small muted" style="margin:0 0 4px">Con las personas de cada comida. Lo que marquéis se ve marcado en todos los móviles.</p>
     <ul class="ings">${items.map(row).join("")}${ideas.length ? `<li class="grp">Para las ideas</li>${ideas.map(row).join("")}` : ""}${enCasa.length ? `<li class="grp">Puede que ya lo tengáis</li><li class="small muted" style="padding:0 0 4px">Está en la nevera o el congelador; comprueba que llega.</li>${enCasa.map(row).join("")}` : ""}</ul></section>`;
 }
@@ -2184,7 +2404,7 @@ function shopText(menu){
   return ["LISTA DE LA COMPRA", ...items.map(line), ...(ideas.length ? ["", "Para las ideas:", ...ideas.map(line)] : []), ...(enCasa.length ? ["", "Comprobar en casa:", ...enCasa.map(line)] : [])].join("\n");
 }
 const MENU_ACT = {
-  openMenu(){ closeSheet(); go("menu"); },
+  openMenu(){ closeSheet(); S.navShop = false; go("menu"); },
   menuMenu(){ menuMenuSheet(); },
   mSetup(){ closeSheet(); menuSetupSheet(); },
   mPreset(b){
@@ -2199,7 +2419,7 @@ const MENU_ACT = {
   mFrozen(){ const t = $("#ms-idea").value.trim(); if (!t){ toast("Escribe qué plato es"); return; } setSlot({tipo:"congelado", receta_id:null, titulo:t, grupo:grupoDe({titulo:t, ingredientes:[]}, "otro"), batch:false, nota:"Sacar del congelador la noche antes"}); },
   mFree(){ setSlot(LIBRE()); },
   mNone(){ setSlot(null); },
-  mOpen(b){ S.backTo = "menu"; go("detail", b.dataset.id); },
+  mOpen(b){ S.backTo = "menu"; S.detailTab = "ings"; go("detail", b.dataset.id); },
   mShop(b){ b.closest(".ing")?.classList.toggle("done", b.checked); menuPatch({compra: {[b.dataset.k]: b.checked}}); },
   mBatchStep(b){ b.closest(".ing")?.classList.toggle("done", b.checked); menuPatch({batchHecho: {[b.dataset.i]: b.checked}}); },
   mCopyMenu(){ if (S.menu) copyText(menuText(S.menu)); closeSheet(); },
@@ -2473,9 +2693,20 @@ const ACT = {
     closeSheet(); openEditor(normReceta({notas: t, fuente: {tipo: tipoFromUrl(u), url: u || null}}), true);
   },
   saveLinks(){ saveLinks(); },
-  tab(b){ S.tab = b.dataset.tab; savePrefs(); updateList(); },
+  tab(b){ S.tab = b.dataset.tab; savePrefs(); updateList(); renderNav(); },
+  navRec(){ S.navShop = false; if (S.tab === "favoritas"){ S.tab = "todas"; savePrefs(); } if (S.view === "list"){ updateList(); renderNav(); window.scrollTo(0,0); } else go("list"); },
+  navFav(){ S.navShop = false; S.tab = "favoritas"; savePrefs(); if (S.view === "list"){ updateList(); renderNav(); window.scrollTo(0,0); } else go("list"); },
+  navMenu(){ S.navShop = false; if (S.view === "menu"){ renderNav(); window.scrollTo(0,0); } else go("menu"); },
+  navShop(){
+    S.navShop = true;
+    if (S.view !== "menu") go("menu"); else renderNav();
+    const sh = $("#shop");
+    if (sh) sh.scrollIntoView({block: "start"});
+    else toast(S.menu ? "Este menú no tiene nada que comprar." : "Haz primero el menú de la semana y aquí saldrá la lista de la compra.");
+  },
   cat(b){ S.cat = b.dataset.cat || null; updateList(); },
-  open(b){ S.backTo = "list"; go("detail", b.dataset.id); },
+  open(b){ S.backTo = "list"; S.detailTab = "ings"; go("detail", b.dataset.id); },
+  detailTab(b){ S.detailTab = b.dataset.t; render(); $("#dt-" + S.detailTab)?.focus(); },
   back(){ if (S.view === "detail" && S.backTo === "menu") go("menu"); else go("list"); },
   edit(){ closeSheet(); const r = getR(S.currentId); if (r) openEditor(JSON.parse(JSON.stringify(r)), false); },
   cancelEdit(){
@@ -2489,6 +2720,7 @@ const ACT = {
   check(b){ S.checked[b.dataset.k] = b.checked; b.closest(".ing")?.classList.toggle("done", b.checked); },
   timer(b){ startTimer(parseFloat(b.dataset.min), b.dataset.label); },
   stopTimer(b){ S.timers = S.timers.filter(t => String(t.id) !== b.dataset.id); renderTimers(); },
+  pauseTimer(b){ const t = S.timers.find(x => String(x.id) === b.dataset.id); if (!t || t.done) return; if (t.paused != null){ t.end = Date.now() + t.paused; t.paused = null; } else t.paused = Math.max(0, t.end - Date.now()); renderTimers(); },
   async rate(b){ const r = getR(S.currentId); if (!r || !S.uid) return; try { await updateRecipe(r.id, {valoraciones: {[S.uid]: +b.dataset.n}}); toast("Nota guardada"); } catch(e){ toast(dbErr(e)); } },
   markTried(){
     const r = getR(S.currentId); if (!r) return;
@@ -2524,6 +2756,12 @@ const ACT = {
   addIng(){ $("#ing-list").insertAdjacentHTML("beforeend", ingRow({})); $("#ing-list .irow:last-child .i-cant").focus(); },
   addGrp(){ $("#ing-list").insertAdjacentHTML("beforeend", grpRow("")); $("#ing-list .irow:last-child input").focus(); },
   addStep(){ $("#step-list").insertAdjacentHTML("beforeend", stepRow({})); $("#step-list .prow:last-child textarea").focus(); },
+  ingUp(b){ const row = b.closest(".irow"), prev = row?.previousElementSibling; if (prev){ prev.before(row); b.focus(); } },
+  ingDown(b){ const row = b.closest(".irow"), next = row?.nextElementSibling; if (next){ next.after(row); b.focus(); } },
+  ingInsert(b){ const row = b.closest(".irow"); if (!row) return; row.insertAdjacentHTML("afterend", ingRow({})); $(".i-cant", row.nextElementSibling).focus(); },
+  stepUp(b){ const row = b.closest(".prow"), prev = row?.previousElementSibling; if (prev){ prev.before(row); b.focus(); } },
+  stepDown(b){ const row = b.closest(".prow"), next = row?.nextElementSibling; if (next){ next.after(row); b.focus(); } },
+  stepInsert(b){ const row = b.closest(".prow"); if (!row) return; row.insertAdjacentHTML("afterend", stepRow({})); $("textarea", row.nextElementSibling).focus(); },
   delRow(b){ const row = b.closest(".irow,.prow"); if (row && S.draft && row.classList.contains("prow")) ["foto"].forEach(k => { if (row.dataset[k]) S.draft.removed.push(row.dataset[k]); }); row?.remove(); },
   rmStepMedia(b){ const row = b.closest(".prow"), k = b.dataset.k; if (!row) return; if (row.dataset[k] && S.draft) S.draft.removed.push(row.dataset[k]); row.dataset[k] = ""; $(".pmedia", row).innerHTML = stepMediaHTML({foto: row.dataset.foto}); },
   filters(){ filtersSheet(); },

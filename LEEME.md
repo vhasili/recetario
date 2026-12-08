@@ -20,7 +20,8 @@ Así las recetas no dependen del navegador, y toda la familia trabaja sobre el m
    - *Name*: un nombre único, por ejemplo `Recetario-TuApellido`.
 2. Pestaña **Permissions**: marca `files.metadata.read`, `files.content.read` y `files.content.write` → **Submit**.
 3. Pestaña **Settings**:
-   - *Redirect URIs*: añade exactamente `https://TU-USUARIO.github.io/recetario/` → **Add**.
+   - *Redirect URIs*: añade exactamente la dirección de tu app, por ejemplo `https://TU-USUARIO.github.io/recetario/` → **Add**. Para no equivocarte, cópiala desde la app: ⚙ Ajustes → Guardar en Dropbox → **¿Dropbox dice «Invalid redirect_uri»?** → **Copiar dirección**.
+   - Si al conectar Dropbox dice **«Invalid redirect_uri»**, es que esa dirección no coincide letra a letra. Lo más habitual es que falte la barra `/` final, que el repositorio tenga otro nombre (o mayúsculas distintas) o que se haya escrito `http` en vez de `https`. Copia la dirección desde la app y añádela.
    - *Allow public clients (Implicit Grant & PKCE)*: **Allow**.
    - *Development users*: pulsa **Enable additional users** para que la familia pueda conectarse.
    - Copia la **App key**.
@@ -73,7 +74,23 @@ Con IA, en ⚙ Ajustes elige **Gemini** (uso gratuito; clave en https://aistudio
 
 ## 5. Cómo se usa
 
-- **Barra de abajo:** **Recetas** (todas), **Menú** (el menú semanal), **Compra** (la lista de la compra del menú) y **Favoritas**. Arriba están el buscador, los filtros y ⚙ Ajustes.
+- **Cada persona, lo suyo:** las **recetas son comunes** para toda la familia, pero cada persona tiene su **carpeta** y su **menú**.
+  - **Al abrir la app por primera vez** pregunta **¿Quién eres?**. Si es la primera vez, escribe tu nombre y pulsa **Crear mi carpeta y mi menú**. Si ya usas el recetario en otro móvil, toca tu nombre en la lista (conecta antes Dropbox en ⚙ Ajustes para que salgan los nombres).
+  - En un móvil compartido, en ⚙ Ajustes → **Cambiar de persona**.
+  - **Favoritas:** el corazón de una receta la marca como favorita **tuya**. La pestaña «Favoritas» de la lista muestra las tuyas.
+  - **Mis etiquetas:** en cada receta, en «Mis etiquetas», puedes ponerle etiquetas tuyas (por ejemplo «cena rápida» o «para el táper»). Solo salen en tu carpeta.
+  - **Versiones:** si a alguien le gusta una receta de otra manera, en la receta pulsa **Crear mi versión** y cambia raciones, tiempos, ingredientes y pasos. La original no cambia.
+    - Arriba salen los botones **Original**, **La mía**, **De Pablo**… para elegir qué versión ver. El modo cocina y las raciones usan la versión elegida.
+    - Cada persona puede tener una versión de cada receta, y se edita o borra desde la propia receta.
+  - **Carpetas** (botón de la barra de abajo): la carpeta de cada persona, con sus **favoritas**, sus **versiones** y una subcarpeta por cada **etiqueta** suya. Desde la carpeta de alguien puedes ver también su **menú**.
+  - **Ver las versiones de los demás**, de tres formas:
+    - en **Carpetas → Versiones de todos** salen las últimas versiones de cualquiera; al tocar una se abre la receta con esa versión;
+    - en **Carpetas → carpeta de alguien → Versiones**;
+    - en la propia receta, con los botones **De Pablo**, **De Javi**…
+  - **Menú:** cada persona tiene su propio menú semanal. En la pantalla del menú, los botones **El mío**, **Javi**, **Pablo**… cambian de menú. «Familia (el de antes)» es el menú común que hubiera antes de este cambio.
+    - En el menú de cada persona, la **lista de la compra** usa **sus versiones** de las recetas. Al abrir una receta desde su menú, sale su versión.
+  - Si ya tenías tu nombre puesto en Ajustes, la app crea tu carpeta sola. Las favoritas que había antes pasan a la primera persona que crea su carpeta.
+- **Barra de abajo:** **Recetas** (todas), **Menú** (tu menú semanal), **Compra** (la lista de la compra del menú) y **Carpetas**. Arriba están el buscador, los filtros y ⚙ Ajustes.
 - **Lista de recetas:** se ven en cuadrícula con su foto. La más reciente sale en grande. Las que no tienen foto muestran su inicial.
 - **Ficha de una receta:**
   - **foto del plato:** si la receta no tiene foto, arriba sale **Añadir foto del plato**. Tócalo para hacer una foto o elegirla de la galería y será la portada. También se pueden añadir más fotos en Editar → «Fotos del plato»;

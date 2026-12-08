@@ -294,6 +294,41 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 .iconbtn{border-radius:999px;box-shadow:var(--shadow);border-color:transparent}
 .iconbtn.wide{border-radius:999px}
 .syncpill{align-self:flex-start;max-width:100%;margin-top:4px;min-height:32px;padding:0 12px 0 9px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink-2);font:inherit;font-size:.8rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+/* Personas, carpetas y versiones */
+.av{--h:220;flex:none;width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-size:1.05rem;color:#fff;background:hsl(var(--h) 45% 42%)}
+.who{max-width:560px;margin:0 auto;padding-top:12px}
+.whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.whobtn{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.whobtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whoform{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.whoami{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.whoami b{flex:1;min-width:80px}
+.pcards{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pcard{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 14px;border:0;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pcard .av{width:48px;height:48px;font-size:1.2rem}
+.pcard .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pcard .body b{font-family:var(--f-display);font-size:1.1rem}
+.pcard .chev{font-size:1.6rem;color:var(--ink-2)}
+.phead2{display:flex;align-items:center;gap:12px}
+.phead2 .av{width:52px;height:52px;font-size:1.3rem}
+.psec,.mwho{flex-wrap:wrap}
+.mwho{margin:0 0 6px}
+.vers{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}
+.vchips{flex-wrap:wrap}
+.vers .btn svg,.row-btns .btn svg{width:18px;height:18px;flex:none}
+.vnote{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;background:var(--cobalt-soft);color:var(--ink);font-size:.92rem;line-height:1.45}
+.vnote .av{width:28px;height:28px;font-size:.85rem}
+.tagform{display:flex;gap:8px;margin-top:10px}
+.tagform .inp{flex:1;min-width:0}
+.vlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
+.vlist button{display:flex;gap:10px;align-items:center;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.vlist li:first-child button{border-top:0}
+.vlist .av{width:34px;height:34px;font-size:.9rem}
+.vlist span{display:flex;flex-direction:column;min-width:0}
+.card .vtag{font-size:.72rem;font-weight:600;color:var(--cobalt)}
+.redir{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.redir summary{cursor:pointer;font-weight:600;font-size:.9rem}
+.redir-uri{display:block;padding:8px 10px;border-radius:8px;background:var(--surface);font-size:.85rem;word-break:break-all;user-select:all}
 .syncpill svg{width:16px;height:16px;flex:none;color:var(--cobalt)}
 .syncpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand .syncpill span{font-size:.8rem}
@@ -673,7 +708,8 @@ window.RECETARIO_DROPBOX_KEY = "";
   const SKEY = "recetario-sync" + (window.__dbName ? "-" + window.__dbName : "");
   const sget = () => { try { return JSON.parse(lsGet(SKEY, "{}")) || {}; } catch(e){ return {}; } };
   const sset = o => lsSet(SKEY, JSON.stringify(o));
-  const redirectURI = () => location.origin + location.pathname;
+  /* Siempre la misma dirección, se abra como .../recetario/ o como .../recetario/index.html */
+  const redirectURI = () => location.origin + location.pathname.replace(/index\.html$/i, "");
   const hdrArg = o => JSON.stringify(o).replace(/[\u007f-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
   function normPath(p){ p = String(p || "").trim().replace(/\\/g, "/").replace(/\/+$/, ""); if (!p) p = "/Recetario"; if (!p.startsWith("/")) p = "/" + p; return p; }
   function b64url(buf){ let s = ""; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
@@ -821,7 +857,7 @@ window.RECETARIO_DROPBOX_KEY = "";
   async function syncBlobs(P, base){
     const up = new Set(sget().subidas || []);
     const refs = new Set();
-    for (const [p, d] of docs) if (p.startsWith("recetas/") && d){ (d.fotos || []).forEach(id => refs.add(id)); (d.pasos || []).forEach(x => x && x.foto && refs.add(x.foto)); }
+    for (const [p, d] of docs) if ((p.startsWith("recetas/") || p.startsWith("versiones/")) && d){ (d.fotos || []).forEach(id => refs.add(id)); (d.pasos || []).forEach(x => x && x.foto && refs.add(x.foto)); }
     let got = false;
     for (const id of refs){
       if (urls.has(id) || !/^[a-z0-9]{8,64}$/i.test(id)) continue;
@@ -1008,6 +1044,7 @@ ${RULES}
 - Si falta algo importante (raciones, cantidades), pregúntame antes de generar el JSON.`;
 
 const ICON = {
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8"/></svg>',
   cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>',
@@ -1040,6 +1077,80 @@ const S = {
 };
 try { const saved = JSON.parse(localStorage.getItem("recetario-prefs") || "{}"); if (saved.tab) S.tab = saved.tab; if (saved.sort) S.sort = saved.sort; } catch (e) {}
 function savePrefs(){ try { localStorage.setItem("recetario-prefs", JSON.stringify({tab:S.tab, sort:S.sort})); } catch (e) {} }
+
+/* ---------- Personas: recetas comunes y, para cada persona, su carpeta (favoritas, etiquetas, versiones) y su menú ----------
+   personas/<id>          {nombre, favoritas:{receta:true}, etiquetas:{receta:[...]}}
+   versiones/<receta>__<id> {receta, autor, cambios, raciones, tiempos, ingredientes, pasos}
+   menus/<id>             el menú semanal de esa persona (menus/actual = el menú común de antes) */
+Object.assign(S, {me: null, personas: {}, versiones: [], menus: {}, menuOwner: null, personId: null, personSec: "fav", verSel: {}});
+try { S.me = localStorage.getItem("recetario-persona") || null; S.menuOwner = localStorage.getItem("recetario-menu-de") || null; } catch(e){}
+if (!S.me){ const n0 = (window.__nombre && window.__nombre()) || ""; if (n0 && personaId(n0)) S.me = personaId(n0); }
+try { S.verSel = JSON.parse(localStorage.getItem("recetario-versel") || "{}") || {}; } catch(e){ S.verSel = {}; }
+function personaId(n){ return deacc(String(n || "")).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); }
+function personaNombre(pid){ const p = S.personas[pid]; return p && p.nombre ? p.nombre : (pid === S.me && window.__nombre()) || pid || "Alguien"; }
+function personasOrden(){ return Object.keys(S.personas).sort((a, b) => a === S.me ? -1 : b === S.me ? 1 : personaNombre(a).localeCompare(personaNombre(b), "es")); }
+function hue(pid){ return [...String(pid || "")].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360; }
+function avatar(pid){ return `<span class="av" style="--h:${hue(pid)}" aria-hidden="true">${esc(personaNombre(pid).charAt(0).toUpperCase())}</span>`; }
+function isFav(r, pid){ const p = S.personas[pid || S.me]; return !!(p && p.favoritas && p.favoritas[r.id]); }
+function misTags(rid, pid){ const p = S.personas[pid || S.me]; return (p && p.etiquetas && p.etiquetas[rid]) || []; }
+function tagsDe(pid){
+  const p = S.personas[pid] || {}, ids = new Set(S.recetas.map(r => r.id)), c = {};
+  for (const [rid, ts] of Object.entries(p.etiquetas || {})) if (ids.has(rid)) (ts || []).forEach(t => c[t] = (c[t] || 0) + 1);
+  return Object.entries(c).sort((a, b) => a[0].localeCompare(b[0], "es"));
+}
+function versionsOf(rid){ return S.versiones.filter(v => v.receta === rid).sort((a, b) => a.autor === S.me ? -1 : b.autor === S.me ? 1 : personaNombre(a.autor).localeCompare(personaNombre(b.autor), "es")); }
+function selKey(rid){ return (S.me || "") + "|" + rid; }
+function verId(rid, pid){ return rid + "__" + (pid || S.me); }
+function selVersion(r){
+  const vs = versionsOf(r.id), sel = S.verSel[selKey(r.id)];
+  if (sel === "orig") return null;
+  if (sel){ const v = vs.find(x => x.id === sel); if (v) return v; }
+  return vs.find(v => v.autor === S.me) || null;
+}
+/* La receta tal como se ve: la original o la versión elegida (ingredientes, pasos, tiempos y raciones) */
+function eff(r){
+  if (!r) return r;
+  const v = selVersion(r); if (!v) return r;
+  return {...r, raciones: v.raciones ?? r.raciones, tiempos: v.tiempos || r.tiempos, ingredientes: v.ingredientes || [], pasos: v.pasos || [], _ver: v};
+}
+function effR(id){ return eff(getR(id)); }
+/* La receta como la hace una persona concreta: su versión si la tiene, si no la original */
+function verDe(rid, pid){ return S.versiones.find(v => v.receta === rid && v.autor === pid) || null; }
+function effFor(r, pid){
+  if (!r) return r; const v = verDe(r.id, pid); if (!v) return r;
+  return {...r, raciones: v.raciones ?? r.raciones, tiempos: v.tiempos || r.tiempos, ingredientes: v.ingredientes || [], pasos: v.pasos || [], _ver: v};
+}
+function saveVerSel(){ try { localStorage.setItem("recetario-versel", JSON.stringify(S.verSel)); } catch(e){} }
+function saveMenuOwner(){ try { localStorage.setItem("recetario-menu-de", S.menuOwner || ""); } catch(e){} }
+function menuKey(){ return S.menuOwner || S.me || "actual"; }
+function menuPath(){ return "menus/" + menuKey(); }
+function setMenuOwner(k){ S.menuOwner = k; saveMenuOwner(); S.menu = S.menus[menuKey()] || null; }
+function menuTitle(){ const k = menuKey(); return k === "actual" ? "Menú de la familia" : k === S.me ? "Mi menú semanal" : "Menú de " + personaNombre(k); }
+async function ensurePersona(){
+  if (!S.me || !S.db) return;
+  const ref = S.db.doc("personas/" + S.me);
+  if (!(await ref.get()).exists){
+    const fav = {}; if (!Object.keys(S.personas).length) S.recetas.filter(r => r.favorita).forEach(r => fav[r.id] = true);
+    await ref.set({nombre: window.__nombre() || S.me, creadaEn: new Date().toISOString(), favoritas: fav, etiquetas: {}});
+  }
+}
+async function updPersona(patch){ await ensurePersona(); await S.db.doc("personas/" + S.me).update(JSON.parse(JSON.stringify(patch))); }
+async function entrarComo(pid, nombre){
+  if (!S.db){ toast("Un momento, se está abriendo el recetario…"); return; }
+  const nuevo = !S.personas[pid];
+  S.me = pid; window.__setNombre(nombre); S.uid = window.__nombre();
+  try { localStorage.setItem("recetario-persona", pid); } catch(e){}
+  setMenuOwner(pid);
+  try { await ensurePersona(); } catch(e){ toast(dbErr(e)); }
+  S.tab = "todas"; go("list");
+  toast(nuevo ? `Hola, ${nombre}. Ya tienes tu carpeta y tu menú` : `Hola, ${nombre}`);
+}
+async function crearPersona(){
+  const n = ($("#who-n")?.value || "").trim(), err = $("#who-err"), pid = personaId(n);
+  if (!pid){ err.textContent = "Escribe tu nombre."; err.hidden = false; $("#who-n").focus(); return; }
+  if (S.personas[pid]){ err.textContent = `Ya hay una carpeta de ${personaNombre(pid)}. Si eres tú, tócala arriba; si no, añade tu apellido o un apodo.`; err.hidden = false; return; }
+  await entrarComo(pid, n);
+}
 
 /* ---------- Utilidades ---------- */
 const $ = (s, el=document) => el.querySelector(s);
@@ -1209,14 +1320,25 @@ function dbErr(e){
 /* ---------- Render principal ---------- */
 function render(){
   const v = $("#view");
-  if (S.view === "list"){
+  if (!S.me && S.view !== "who"){ S.view = "who"; v.innerHTML = ""; }
+  if (S.view === "who"){
+    if (S.me){ S.view = "list"; v.innerHTML = ""; return render(); }
+    const val = $("#who-n")?.value || "", foc = document.activeElement && document.activeElement.id === "who-n";
+    v.innerHTML = whoHTML();
+    if (val) $("#who-n").value = val;
+    if (foc) $("#who-n").focus();
+  } else if (S.view === "people"){
+    v.innerHTML = peopleHTML();
+  } else if (S.view === "person"){
+    const y = window.scrollY; v.innerHTML = personHTML(); window.scrollTo(0, y);
+  } else if (S.view === "list"){
     if (!$("#results", v)) v.innerHTML = listShell();
     updateList();
   } else if (S.view === "detail"){
     const r = getR(S.currentId);
     if (!r){ S.view = "list"; v.innerHTML = ""; return render(); }
     const y = window.scrollY;
-    v.innerHTML = detailHTML(r);
+    v.innerHTML = detailHTML(eff(r));
     window.scrollTo(0, y);
     fillVoters(r);
   } else if (S.view === "menu"){
@@ -1232,12 +1354,12 @@ function render(){
 /* Barra inferior: Recetas, Menú, Compra y Favoritas (solo en la lista y en el menú) */
 function renderNav(){
   const nav = $("#tabbar"); if (!nav) return;
-  const show = S.view === "list" || S.view === "menu";
+  const show = !!S.me && ["list", "menu", "people", "person"].includes(S.view);
   nav.hidden = !show; document.body.classList.toggle("has-nav", show);
   if (!show) return;
-  const cur = S.view === "menu" ? (S.navShop ? "shop" : "menu") : (S.tab === "favoritas" ? "fav" : "rec");
+  const cur = S.view === "menu" ? (S.navShop ? "shop" : "menu") : S.view === "people" || S.view === "person" ? "fold" : "rec";
   const it = (k, act, icon, label) => `<button data-act="${act}"${cur === k ? ' aria-current="page"' : ""}>${icon}<span>${label}</span></button>`;
-  nav.innerHTML = it("rec", "navRec", ICON.book, "Recetas") + it("menu", "navMenu", ICON.cal, "Menú") + it("shop", "navShop", ICON.cart, "Compra") + it("fav", "navFav", ICON.heart, "Favoritas");
+  nav.innerHTML = it("rec", "navRec", ICON.book, "Recetas") + it("menu", "navMenu", ICON.cal, "Menú") + it("shop", "navShop", ICON.cart, "Compra") + it("fold", "navFold", ICON.folder, "Carpetas");
 }
 function go(view, id){
   S.view = view; if (id !== undefined) S.currentId = id;
@@ -1280,10 +1402,10 @@ function matches(r, q){
 }
 function filtered(){
   let list = S.recetas.filter(r => matches(r, S.q) && (!S.cat || r.categoria === S.cat) && (!S.fCocina || r.cocina === S.fCocina) && (!S.fUtens || (r.utensilios||[]).includes(S.fUtens)));
-  const counts = {todas:list.length, probadas:list.filter(r=>r.estado==="probada").length, por_probar:list.filter(r=>r.estado!=="probada").length, favoritas:list.filter(r=>r.favorita).length};
+  const counts = {todas:list.length, probadas:list.filter(r=>r.estado==="probada").length, por_probar:list.filter(r=>r.estado!=="probada").length, favoritas:list.filter(r=>isFav(r)).length};
   if (S.tab === "probadas") list = list.filter(r => r.estado === "probada");
   else if (S.tab === "por_probar") list = list.filter(r => r.estado !== "probada");
-  else if (S.tab === "favoritas") list = list.filter(r => r.favorita);
+  else if (S.tab === "favoritas") list = list.filter(r => isFav(r));
   const by = {
     recientes: (a,b) => String(b.actualizadaEn||"").localeCompare(String(a.actualizadaEn||"")),
     valoradas: (a,b) => (avgRating(b)??-1) - (avgRating(a)??-1),
@@ -1304,7 +1426,7 @@ function cardHTML(r){
     ${foto ? `<img class="thumb" src="${blobUrl(foto)}" alt="" loading="lazy">` : `<span class="thumb t${1 + [...r.titulo].reduce((a, c) => a + c.charCodeAt(0), 0) % 4}" aria-hidden="true">${esc(r.titulo.charAt(0).toUpperCase())}</span>`}
     <span class="body">
       <span class="t" style="display:block">${esc(r.titulo)}</span>
-      <span class="m">${tm ? `<span>${fmtMin(tm)}</span>` : ""}${r.dificultad ? `<span>${esc(r.dificultad)}</span>` : ""}${r.raciones ? `<span>${fmtQty(r.raciones)} rac.</span>` : ""}${r.favorita ? `<span class="fav" aria-label="Favorita">♥</span>` : ""}</span>
+      <span class="m">${tm ? `<span>${fmtMin(tm)}</span>` : ""}${r.dificultad ? `<span>${esc(r.dificultad)}</span>` : ""}${r.raciones ? `<span>${fmtQty(r.raciones)} rac.</span>` : ""}${isFav(r) ? `<span class="fav" aria-label="Tu favorita">♥</span>` : ""}${S.versiones.some(v => v.receta === r.id) ? `<span class="vtag" aria-label="Tiene versiones">${S.versiones.filter(v => v.receta === r.id).length} ${S.versiones.filter(v => v.receta === r.id).length === 1 ? "versión" : "versiones"}</span>` : ""}</span>
       <span class="m">${state}</span>
     </span></button></li>`;
 }
@@ -1326,7 +1448,7 @@ function updateList(){
   if (!S.loaded){ res.innerHTML = `<div class="status"><span class="spin"></span>Abriendo el recetario…</div>`; return; }
   if (!S.recetas.length){
     res.innerHTML = `<div class="empty"><h2>Todavía no hay recetas</h2>
-      <p class="muted" style="margin:0">Las recetas se guardan en este móvil. Empieza poniendo tu nombre en <button class="linkbtn" data-act="settings">Ajustes</button> y añade recetas de varias formas:</p>
+      <p class="muted" style="margin:0">Las recetas son comunes para toda la familia. Añádelas de varias formas:</p>
       <ul><li>Pegar el texto de una receta o dictarla con el micrófono del teclado.</li>
       <li>Subir fotos de una receta en papel o capturas de Instagram.</li>
       <li>Importar un archivo que te haya mandado otra persona, o su recetario completo.</li></ul>
@@ -1334,11 +1456,76 @@ function updateList(){
     return;
   }
   if (!list.length){
-    const msg = S.tab === "por_probar" ? "No hay recetas pendientes de probar con este filtro." : S.tab === "favoritas" ? "Ninguna favorita con este filtro. Marca una con el corazón." : "Ninguna receta coincide con la búsqueda.";
+    const msg = S.tab === "por_probar" ? "No hay recetas pendientes de probar con este filtro." : S.tab === "favoritas" ? "No tienes favoritas con este filtro. Marca una con el corazón." : "Ninguna receta coincide con la búsqueda.";
     res.innerHTML = `<div class="empty"><p class="muted" style="margin:0">${msg}</p></div>`;
     return;
   }
   res.innerHTML = `<ul class="cards">${list.map(cardHTML).join("")}</ul>`;
+}
+
+/* ---------- Personas ---------- */
+function whoHTML(){
+  const ps = personasOrden();
+  return `<div class="who">
+    <div class="dhead"><span class="lbl">Recetario da Casa</span><h1>¿Quién eres?</h1>
+      <p>Las recetas son de todos. Cada persona tiene además su <b>carpeta</b> (sus favoritas, sus etiquetas y sus versiones de las recetas) y su propio <b>menú</b>.</p></div>
+    ${ps.length ? `<section class="panel"><div class="phead"><h2>Elige tu nombre</h2></div><div class="whos">${ps.map(pid => `<button class="whobtn" data-act="soy" data-pid="${esc(pid)}">${avatar(pid)}<b>${esc(personaNombre(pid))}</b></button>`).join("")}</div></section>` : ""}
+    <section class="panel"><div class="phead"><h2>${ps.length ? "¿No estás? Crea tu carpeta" : "Empieza poniendo tu nombre"}</h2></div>
+      <form id="whoform" class="whoform" novalidate><label class="lbl" for="who-n">Tu nombre</label><input id="who-n" class="inp" placeholder="Javier" autocomplete="given-name" maxlength="30">
+        <p class="err" id="who-err" hidden></p>
+        <button class="btn primary block" type="submit">Crear mi carpeta y mi menú</button></form>
+      <p class="hint">${ps.length ? "Si ya usas el recetario en otro móvil, elige tu nombre arriba y verás lo mismo." : "¿La familia ya usa el recetario en otro móvil? Conecta antes la misma carpeta de Dropbox en"} ${ps.length ? "" : `<button class="linkbtn" data-act="settings">⚙ Ajustes</button> y aquí saldrán vuestros nombres.`}</p></section>
+  </div>`;
+}
+function statsDe(pid){
+  const ids = new Set(S.recetas.map(r => r.id)), p = S.personas[pid] || {};
+  return {fav: Object.keys(p.favoritas || {}).filter(id => p.favoritas[id] && ids.has(id)).length,
+    ver: S.versiones.filter(v => v.autor === pid && ids.has(v.receta)).length, tags: tagsDe(pid).length};
+}
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function peopleHTML(){
+  const rows = personasOrden().map(pid => { const st = statsDe(pid); return `<li><button class="pcard" data-act="openPerson" data-pid="${esc(pid)}">${avatar(pid)}
+    <span class="body"><b>${pid === S.me ? "Tu carpeta" : "Carpeta de " + esc(personaNombre(pid))}</b>
+    <span class="small muted">♥ ${plural(st.fav, "favorita", "favoritas")} · ${plural(st.ver, "versión", "versiones")} · ${plural(st.tags, "etiqueta", "etiquetas")}</span></span>
+    <span class="chev" aria-hidden="true">›</span></button></li>`; }).join("");
+  return `<header class="top"><div class="brand"><h1>Carpetas</h1><span>Lo de cada persona. Las recetas son de todos.</span></div></header>
+    <ul class="pcards">${rows}</ul>
+    <p class="hint" style="text-align:center">¿Falta alguien? Que abra el recetario en su móvil y ponga su nombre.</p>
+    ${verRecientesHTML()}`;
+}
+function verRecientesHTML(){
+  const ids = new Set(S.recetas.map(r => r.id));
+  const vs = S.versiones.filter(v => ids.has(v.receta)).sort((a, b) => String(b.actualizadaEn || "").localeCompare(String(a.actualizadaEn || ""))).slice(0, 20);
+  if (!vs.length) return "";
+  return `<section class="panel"><div class="phead"><h2>Versiones de todos</h2><span class="small muted">Las más recientes</span></div>
+    <ul class="vlist">${vs.map(v => { const r = getR(v.receta); return `<li><button data-act="openVer" data-id="${esc(v.receta)}" data-v="${esc(v.id)}">${avatar(v.autor)}<span><b>${esc(r.titulo)}</b><span class="small muted">${v.autor === S.me ? "Tu versión" : "Versión de " + esc(personaNombre(v.autor))}${v.cambios ? " · " + esc(v.cambios) : ""}</span></span></button></li>`; }).join("")}</ul></section>`;
+}
+function personHTML(){
+  const pid = S.personId;
+  if (!S.personas[pid]){ S.view = "people"; return peopleHTML(); }
+  const yo = pid === S.me, nom = personaNombre(pid), ids = new Set(S.recetas.map(r => r.id));
+  const favs = S.recetas.filter(r => isFav(r, pid));
+  const vers = S.versiones.filter(v => v.autor === pid && ids.has(v.receta));
+  const tags = tagsDe(pid);
+  let sec = S.personSec || "fav";
+  if (sec.startsWith("t:") && !tags.some(([t]) => "t:" + t === sec)) sec = "fav";
+  const chips = [["fav", `♥ Favoritas · ${favs.length}`], ["ver", `Versiones · ${vers.length}`], ...tags.map(([t, n]) => ["t:" + t, `# ${t} · ${n}`])];
+  let list = sec === "fav" ? favs : sec === "ver" ? vers.map(v => getR(v.receta)).filter(Boolean) : S.recetas.filter(r => misTags(r.id, pid).includes(sec.slice(2)));
+  list = [...list].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+  const empty = sec === "fav" ? (yo ? "Aún no tienes favoritas. Toca el corazón en una receta." : `${esc(nom)} aún no tiene favoritas.`)
+    : sec === "ver" ? (yo ? "Aún no tienes versiones. En una receta, pulsa «Crear mi versión»." : `${esc(nom)} aún no ha hecho versiones.`)
+    : "Ninguna receta con esta etiqueta.";
+  return `<header class="top"><button class="textbtn" data-act="navFold">${ICON.back.replace("<svg","<svg width='20' height='20'")}Carpetas</button><span style="flex:1"></span></header>
+    <div class="dhead phead2">${avatar(pid)}<div><span class="lbl">${yo ? "Tu carpeta" : "Carpeta"}</span><h1>${esc(nom)}</h1></div></div>
+    <div class="chips psec" role="tablist" aria-label="Secciones de la carpeta">${chips.map(([k, l]) => `<button class="chip" role="tab" data-act="personSec" data-k="${esc(k)}" aria-selected="${sec === k}" aria-pressed="${sec === k}">${esc(l)}</button>`).join("")}</div>
+    <div class="row-btns" style="margin:12px 0"><button class="btn" data-act="verMenuDe" data-pid="${esc(pid)}">${ICON.cal}${yo ? "Mi menú semanal" : "Menú de " + esc(nom)}</button></div>
+    ${list.length ? `<ul class="cards">${list.map(cardHTML).join("")}</ul>` : `<div class="empty"><p class="muted" style="margin:0">${empty}</p></div>`}
+    ${yo && !tags.length ? `<p class="hint">Organiza tu carpeta con etiquetas tuyas: en cada receta, en «Mis etiquetas». Cada etiqueta sale aquí como una subcarpeta.</p>` : ""}`;
+}
+function menuWhoHTML(){
+  const ks = personasOrden(); if (S.menus.actual) ks.push("actual");
+  if (!ks.length || (ks.length === 1 && ks[0] === menuKey())) return "";
+  return `<div class="chips mwho" role="radiogroup" aria-label="Ver el menú de">${ks.map(k => `<button class="chip" role="radio" data-act="menuDe" data-k="${esc(k)}" aria-checked="${menuKey() === k}" aria-pressed="${menuKey() === k}">${k === "actual" ? "Familia (el de antes)" : k === S.me ? "El mío" : esc(personaNombre(k))}</button>`).join("")}</div>`;
 }
 
 /* ---------- Detalle ---------- */
@@ -1397,12 +1584,26 @@ function detailHTML(r){
   const metaTiles = [[t.preparacion_min, "Prep."], [t.coccion_min, "Cocción"], [t.reposo_min, "Reposo"]].filter(([v]) => v).map(([v, l]) => [fmtMin(v), l]);
   if (!metaTiles.length) metaTiles.push([fmtMin(totalMin(r)) || "–", "Tiempo"]);
   const nIngs = (r.ingredientes||[]).length, nSteps = (r.pasos||[]).length;
+  const vs = versionsOf(r.id), ver = r._ver, mineV = vs.find(x => x.autor === S.me);
+  const versBlock = !S.me ? "" : `<section class="vers" aria-label="Versiones de la receta">
+    ${vs.length ? `<span class="lbl">Versión</span><div class="chips vchips" role="radiogroup" aria-label="Elegir versión">
+      <button class="chip" role="radio" data-act="pickVer" data-v="orig" aria-checked="${!ver}" aria-pressed="${!ver}">Original</button>
+      ${vs.map(x => `<button class="chip" role="radio" data-act="pickVer" data-v="${esc(x.id)}" aria-checked="${!!(ver && ver.id === x.id)}" aria-pressed="${!!(ver && ver.id === x.id)}">${x.autor === S.me ? "La mía" : "De " + esc(personaNombre(x.autor))}</button>`).join("")}</div>` : ""}
+    ${ver ? `<p class="vnote">${avatar(ver.autor)}<span><b>${ver.autor === S.me ? "Tu versión" : "Versión de " + esc(personaNombre(ver.autor))}</b>${ver.cambios ? ": " + esc(ver.cambios) : ". Ingredientes, pasos y tiempos a su manera; la original no cambia."}</span></p>` : ""}
+    ${S.canWrite ? (mineV ? (ver && ver.id === mineV.id ? `<div class="row-btns"><button class="btn" data-act="editVer">${ICON.edit}Editar mi versión</button><button class="btn" data-act="delVer">Borrar mi versión</button></div>` : "")
+      : `<div class="row-btns"><button class="btn" data-act="newVer">${ICON.plus}Crear mi versión</button></div>${vs.length ? "" : `<p class="small muted" style="margin:6px 0 0">Hazla a tu manera (otras cantidades, otros pasos) sin cambiar la original. Cada persona puede tener su versión.</p>`}`) : ""}
+  </section>`;
+  const myTags = S.me ? misTags(r.id) : [];
+  const tagsBlock = !S.me ? "" : `<section class="panel mytags"><div class="phead"><h2>Mis etiquetas</h2><span class="small muted">Salen en tu carpeta</span></div>
+    ${myTags.length ? `<div class="chips" style="flex-wrap:wrap">${myTags.map(t => `<button class="chip" aria-pressed="true" data-act="rmTag" data-t="${esc(t)}" aria-label="Quitar la etiqueta ${esc(t)}">${esc(t)} ×</button>`).join("")}</div>` : ""}
+    <form id="tagform" class="tagform"><input id="tag-in" class="inp" list="mytags" maxlength="30" placeholder="cena rápida, para el táper…" aria-label="Nueva etiqueta"><datalist id="mytags">${tagsDe(S.me).map(([t]) => t).filter(t => !myTags.includes(t)).map(t => `<option value="${esc(t)}">`).join("")}</datalist><button class="btn" type="submit">Añadir</button></form>
+  </section>`;
   const steps = (r.pasos||[]).map((p, i) => { const tm = stepTimer(p); return `<li><div><p>${esc(p.texto)}</p>${tm ? `<button class="tchip" data-act="timer" data-min="${tm}" data-label="${esc(r.titulo)} · paso ${i+1}">${ICON.clock}${fmtMin(tm)}</button>` : ""}${stepMedia(p)}</div></li>`; }).join("");
   return `
   <header class="top${foto || canAddPhoto ? " over" : ""}">
-    <button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}${S.backTo === "menu" ? "Menú" : "Recetas"}</button>
+    <button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}${S.backTo === "menu" ? "Menú" : S.backTo === "people" ? "Carpetas" : S.backTo === "person" && S.personas[S.personId] ? (S.personId === S.me ? "Tu carpeta" : esc(personaNombre(S.personId))) : "Recetas"}</button>
     <span style="flex:1"></span>
-    ${S.canWrite ? `<button class="iconbtn fav" data-act="fav" aria-label="${r.favorita?"Quitar de favoritas":"Marcar como favorita"}" aria-pressed="${!!r.favorita}">${r.favorita?ICON.heartOn:ICON.heart}</button>` : ""}
+    ${S.canWrite && S.me ? `<button class="iconbtn fav" data-act="fav" aria-label="${isFav(r)?"Quitar de mis favoritas":"Añadir a mis favoritas"}" aria-pressed="${isFav(r)}">${isFav(r)?ICON.heartOn:ICON.heart}</button>` : ""}
     <button class="iconbtn" data-act="recipeMenu" aria-label="Opciones de la receta">${ICON.dots}</button>
   </header>
   ${foto ? `<img class="hero" id="hero" src="${blobUrl(foto)}" alt="Foto de ${esc(r.titulo)}">` : ""}
@@ -1418,6 +1619,7 @@ function detailHTML(r){
     ${r.descripcion ? `<p>${esc(r.descripcion)}</p>` : ""}
     <span class="src">${esc(srcLabel)}${src.autor ? ` · ${esc(src.autor)}` : ""}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">ver original</a>` : ""}</span>
   </div>
+  ${versBlock}
   <div class="metas" style="grid-template-columns:${metaTiles.map(() => "minmax(0,1fr)").join(" ")} minmax(128px,1.3fr)">
     ${metaTiles.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}
     <div class="servtile"><span>Raciones</span>
@@ -1439,6 +1641,7 @@ function detailHTML(r){
       ${steps ? `<ol class="steps" style="margin-top:6px">${steps}</ol>` : `<p class="muted small" style="margin-top:12px">Sin pasos todavía.</p>`}
     </div>
   </section>
+  ${tagsBlock}
   ${r.notas ? `<section class="panel"><div class="phead"><h2>Notas</h2></div><p class="notes">${esc(r.notas)}</p></section>` : ""}
   ${r.nuestraVersion ? `<section class="panel"><div class="phead"><h2>Nuestra versión</h2></div><p class="notes">${esc(r.nuestraVersion)}</p></section>` : ""}
   ${(r.etiquetas||[]).length ? `<div class="chips" style="flex-wrap:wrap">${r.etiquetas.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
@@ -1722,12 +1925,62 @@ function photosHTML(){
   return d.fotos.map((id, i) => `<div class="ph"><img src="${blobUrl(id)}" alt="">${i===0?"<em>Portada</em>":""}<button type="button" data-act="rmPhoto" data-id="${id}" aria-label="Quitar foto">×</button>${n > 1 ? `<span class="phmv">${i>0?`<button type="button" data-act="mvPhoto" data-i="${i}" data-d="-1" aria-label="Mover foto ${i+1} a la izquierda">‹</button>`:""}${i<n-1?`<button type="button" data-act="mvPhoto" data-i="${i}" data-d="1" aria-label="Mover foto ${i+1} a la derecha">›</button>`:""}</span>` : ""}</div>`).join("")
     + (S.assets ? `<label class="addph"><input type="file" id="ph-in" accept="image/*" multiple data-act-change="addPhotos">+ Foto</label>` : `<p class="hint">Solo quien puede editar el recetario sube fotos.</p>`);
 }
-function editHTML(){
-  const r = S.draft.base, t = r.tiempos || {}, f = r.fuente || {};
+function edRows(r){
   let ingRows = "", last = null;
   (r.ingredientes||[]).forEach(i => { if (i.grupo && i.grupo !== last) ingRows += grpRow(i.grupo); last = i.grupo; ingRows += ingRow(i); });
   if (!ingRows) ingRows = ingRow({}) + ingRow({}) + ingRow({});
   const steps = (r.pasos && r.pasos.length ? r.pasos : [{},{}]).map(stepRow).join("");
+  return {ingRows, steps};
+}
+function edListsHTML(ingRows, steps){
+  return `<div class="panel" style="margin:0"><div class="phead"><h2>Ingredientes</h2><span class="small muted">Ordena con las flechas</span></div>
+      <div id="ing-list">${ingRows}</div>
+      <div class="row-btns" style="margin-top:10px"><button type="button" class="btn" data-act="addIng">+ Ingrediente</button><button type="button" class="btn" data-act="addGrp">+ Subtítulo</button></div></div>
+    <div class="panel" style="margin:0"><div class="phead"><h2>Pasos</h2></div>
+      <div id="step-list">${steps}</div>
+      <div class="row-btns" style="margin-top:10px"><button type="button" class="btn" data-act="addStep">+ Paso</button></div></div>`;
+}
+/* Mi versión de una receta: solo lo que cambia al cocinarla (raciones, tiempos, ingredientes y pasos) */
+function openVersionEditor(r, v){
+  const src = v || eff(r);
+  const base = {...JSON.parse(JSON.stringify(r)), raciones: src.raciones ?? r.raciones, tiempos: JSON.parse(JSON.stringify(src.tiempos || r.tiempos || {})),
+    ingredientes: JSON.parse(JSON.stringify(src.ingredientes || [])), pasos: JSON.parse(JSON.stringify(src.pasos || [])), cambios: v ? v.cambios || "" : ""};
+  S.draft = {id: r.id, base, fotos: [...(r.fotos||[])], removed: [], added: [], estado: r.estado || "por_probar", utensilios: [...(r.utensilios||[])], version: {id: verId(r.id), existing: !!v}};
+  go("edit");
+}
+function versionEditHTML(){
+  const r = S.draft.base, t = r.tiempos || {}, {ingRows, steps} = edRows(r);
+  return `
+  <header class="top edtop"><button class="textbtn" data-act="cancelEdit">Cancelar</button><h1>${S.draft.version.existing ? "Mi versión" : "Nueva versión"}</h1><button type="submit" form="editform" class="savebtn" id="e-save">Guardar</button></header>
+  <form id="editform" class="form" novalidate>
+    <p class="vnote">${avatar(S.me)}<span>Tu versión de <b>${esc(r.titulo)}</b>. Cambia lo que quieras: la receta original y las versiones de los demás no se tocan.</span></p>
+    <div class="field"><label class="lbl" for="e-cambios">Qué cambia en tu versión</label><textarea id="e-cambios" rows="2" placeholder="Menos azúcar, con pimiento, 10 minutos más de horno…">${esc(r.cambios||"")}</textarea></div>
+    <div class="field"><label class="lbl" for="e-rac">Raciones</label><input id="e-rac" inputmode="decimal" value="${r.raciones ?? ""}"></div>
+    <div class="grid3">
+      <div class="field"><label class="lbl" for="e-prep">Prep. (min)</label><input id="e-prep" inputmode="decimal" value="${t.preparacion_min ?? ""}"></div>
+      <div class="field"><label class="lbl" for="e-coc">Cocción (min)</label><input id="e-coc" inputmode="decimal" value="${t.coccion_min ?? ""}"></div>
+      <div class="field"><label class="lbl" for="e-rep">Reposo (min)</label><input id="e-rep" inputmode="decimal" value="${t.reposo_min ?? ""}"></div>
+    </div>
+    ${edListsHTML(ingRows, steps)}
+    <p class="err" id="e-err" hidden></p>
+  </form>`;
+}
+async function saveVersion(){
+  const d = collectDraft(), err = $("#e-err"), btn = $("#e-save"), rid = S.draft.id, vid = S.draft.version.id;
+  if (!d.ingredientes.length && !d.pasos.length){ err.textContent = "Pon al menos los ingredientes o los pasos de tu versión."; err.hidden = false; err.scrollIntoView({block: "center"}); return; }
+  btn.disabled = true; btn.textContent = "Guardando…"; err.hidden = true;
+  try {
+    const prev = S.versiones.find(v => v.id === vid), now = new Date().toISOString();
+    await S.db.doc("versiones/" + vid).set(JSON.parse(JSON.stringify({receta: rid, autor: S.me, autorNombre: personaNombre(S.me), cambios: ($("#e-cambios")?.value || "").trim(),
+      raciones: d.raciones, tiempos: d.tiempos, ingredientes: d.ingredientes, pasos: d.pasos, creadaEn: prev ? prev.creadaEn : now, actualizadaEn: now})));
+    S.verSel[selKey(rid)] = vid; saveVerSel(); delete S.servings[rid];
+    S.draft = null; toast("Tu versión está guardada"); go("detail", rid);
+  } catch(e){ btn.disabled = false; btn.textContent = "Guardar"; err.textContent = dbErr(e); err.hidden = false; err.scrollIntoView({block: "center"}); }
+}
+function editHTML(){
+  if (S.draft.version) return versionEditHTML();
+  const r = S.draft.base, t = r.tiempos || {}, f = r.fuente || {};
+  const {ingRows, steps} = edRows(r);
   return `
   <header class="top edtop"><button class="textbtn" data-act="cancelEdit">Cancelar</button><h1>${S.draft.id ? "Editar receta" : "Nueva receta"}</h1><button type="submit" form="editform" class="savebtn" id="e-save">Guardar</button></header>
   <form id="editform" class="form" novalidate>
@@ -1752,12 +2005,7 @@ function editHTML(){
       <div class="field"><label class="lbl" for="e-coc">Cocción (min)</label><input id="e-coc" inputmode="decimal" value="${t.coccion_min ?? ""}"></div>
       <div class="field"><label class="lbl" for="e-rep">Reposo (min)</label><input id="e-rep" inputmode="decimal" value="${t.reposo_min ?? ""}"></div>
     </div>
-    <div class="panel" style="margin:0"><div class="phead"><h2>Ingredientes</h2><span class="small muted">Ordena con las flechas</span></div>
-      <div id="ing-list">${ingRows}</div>
-      <div class="row-btns" style="margin-top:10px"><button type="button" class="btn" data-act="addIng">+ Ingrediente</button><button type="button" class="btn" data-act="addGrp">+ Subtítulo</button></div></div>
-    <div class="panel" style="margin:0"><div class="phead"><h2>Pasos</h2></div>
-      <div id="step-list">${steps}</div>
-      <div class="row-btns" style="margin-top:10px"><button type="button" class="btn" data-act="addStep">+ Paso</button></div></div>
+    ${edListsHTML(ingRows, steps)}
     <div class="field"><label class="lbl" for="e-notas">Notas de la receta</label><textarea id="e-notas" rows="3">${esc(r.notas||"")}</textarea></div>
     <div class="field"><label class="lbl" for="e-nv">Nuestra versión</label><textarea id="e-nv" rows="3" placeholder="Qué cambiamos: menos azúcar, 5 minutos más de horno…">${esc(r.nuestraVersion||"")}</textarea></div>
     <div class="grid2">
@@ -1792,6 +2040,7 @@ function collectDraft(){
   };
 }
 async function saveDraft(){
+  if (S.draft && S.draft.version) return saveVersion();
   const d = collectDraft(), err = $("#e-err"), btn = $("#e-save");
   if (!d.titulo){ err.textContent = "Ponle un título a la receta."; err.hidden = false; $("#e-titulo").focus(); $("#e-titulo").scrollIntoView({block: "center"}); return; }
   btn.disabled = true; btn.textContent = "Guardando…"; err.hidden = true;
@@ -1816,7 +2065,7 @@ function openCook(){
 }
 function closeCook(){ S.cookOpen = false; S.cookIngs = false; $("#cook")?.remove(); try { S.wakeLock?.release(); } catch(e){} S.wakeLock = null; if (S.view === "detail") render(); }
 function renderCook(){
-  const r = getR(S.currentId); if (!r){ closeCook(); return; }
+  const r = effR(S.currentId); if (!r){ closeCook(); return; }
   const pasos = r.pasos || []; const n = pasos.length;
   let el = $("#cook");
   if (!el){ el = document.createElement("div"); el.id = "cook"; el.className = "cook"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); document.body.append(el); }
@@ -2016,7 +2265,8 @@ function batchLabel(cfg){
 function menuCands(){ return S.recetas.filter(r => !["postre","salsa","bebida"].includes(r.categoria)); }
 let menuQ = Promise.resolve();
 function menuPatch(patch){
-  menuQ = menuQ.then(() => S.db.doc("menus/actual").update(JSON.parse(JSON.stringify(patch)))).catch(e => toast(dbErr(e)));
+  const path = menuPath();
+  menuQ = menuQ.then(() => S.db.doc(path).update(JSON.parse(JSON.stringify(patch)))).catch(e => toast(dbErr(e)));
   return menuQ;
 }
 
@@ -2231,7 +2481,7 @@ function localPlan(cfg, cands){
 }
 async function saveMenu(plan, cfg, st, btn){
   try {
-    await S.db.doc("menus/actual").set(JSON.parse(JSON.stringify({...plan, config: cfg, compra: {}, batchHecho: {}, creadoEn: new Date().toISOString(), creadoPor: S.uid || null})));
+    await S.db.doc(menuPath()).set(JSON.parse(JSON.stringify({...plan, config: cfg, compra: {}, batchHecho: {}, creadoEn: new Date().toISOString(), creadoPor: S.uid || null})));
     closeSheet(); toast("Menú listo"); go("menu");
   } catch(e){ if (btn) btn.disabled = false; if (st) st.innerHTML = `<p class="err">${esc(dbErr(e))}</p>`; }
 }
@@ -2338,7 +2588,7 @@ function shopping(menu){
   };
   (menu.dias||[]).forEach(d => MEALS.forEach(m => {
     const x = d && d[m]; if (!x || !x.receta_id || x.tipo === "congelado") return;
-    const r = getR(x.receta_id); if (!r) return;
+    const r = effFor(getR(x.receta_id), menu === S.menu ? menuKey() : null); if (!r) return;
     const f = r.raciones ? slotPers(menu, x) / r.raciones : 1;
     (r.ingredientes||[]).forEach(i => add(i.nombre, i.cantidad != null ? i.cantidad * f : null, i.unidad, r.id));
   }));
@@ -2365,16 +2615,16 @@ function shopHTML(menu){
     <ul class="ings">${items.map(row).join("")}${ideas.length ? `<li class="grp">Para las ideas</li>${ideas.map(row).join("")}` : ""}${enCasa.length ? `<li class="grp">Puede que ya lo tengáis</li><li class="small muted" style="padding:0 0 4px">Está en la nevera o el congelador; comprueba que llega.</li>${enCasa.map(row).join("")}` : ""}</ul></section>`;
 }
 function menuHTML(){
-  const head = `<header class="top"><button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}Recetas</button><span style="flex:1"></span>${S.menu ? `<button class="iconbtn" data-act="menuMenu" aria-label="Opciones del menú">${ICON.dots}</button>` : ""}</header>`;
+  const head = `<header class="top"><button class="textbtn" data-act="back">${ICON.back.replace("<svg","<svg width='20' height='20'")}Recetas</button><span style="flex:1"></span>${S.menu ? `<button class="iconbtn" data-act="menuMenu" aria-label="Opciones del menú">${ICON.dots}</button>` : ""}</header>` + menuWhoHTML();
   if (S.noDb) return head + `<div class="empty"><h2>Abre el recetario en Claude</h2><p class="muted">El menú se guarda junto a las recetas. Abre este enlace desde Claude con la sesión iniciada.</p></div>`;
   if (!S.menuLoaded) return head + `<div class="status"><span class="spin"></span>Abriendo el menú…</div>`;
-  if (!S.menu) return head + `<div class="dhead"><h1>Menú semanal</h1></div>
+  if (!S.menu) return head + `<div class="dhead"><h1>${esc(menuTitle())}</h1></div>
     <div class="empty"><h2>Planifica la semana</h2>
       <p class="muted">Indica cuántos coméis en cada comida y cena, y qué tenéis en la nevera y el congelador. El recetario reparte vuestras recetas buscando el equilibrio entre legumbres, pescado, carne y huevos, organiza el batch cooking si queréis y saca la lista de la compra.</p>
       ${S.canWrite ? `<button class="btn primary" data-act="mSetup">Preparar menú</button>` : ""}</div>`;
   const m = S.menu, cfg = m.config || {}, hoy = isoLocal(new Date());
   const despensa = [cfg.nevera ? `<p class="small" style="margin:0"><b>Nevera:</b> ${esc(cfg.nevera)}</p>` : "", cfg.congelador ? `<p class="small" style="margin:4px 0 0"><b>Congelador:</b> ${esc(cfg.congelador)}</p>` : ""].join("");
-  return head + `<div class="dhead"><span class="lbl">Del ${esc(fmtDay(m.inicio))} al ${esc(fmtDay(addDays(m.inicio, 6)))}</span><h1>Menú semanal</h1>
+  return head + `<div class="dhead"><span class="lbl">Del ${esc(fmtDay(m.inicio))} al ${esc(fmtDay(addDays(m.inicio, 6)))}</span><h1>${esc(menuTitle())}</h1>
       ${m.generadoCon === "local" ? `<p>Reparto automático sin IA</p>` : ""}</div>
     <section class="panel"><div class="phead"><h2>Equilibrio</h2><span class="small muted">platos en la semana</span></div>
       ${balanceHTML(m)}${m.equilibrio ? `<p class="small" style="margin:10px 0 0">${esc(m.equilibrio)}</p>` : ""}
@@ -2454,7 +2704,12 @@ const MENU_ACT = {
   mFrozen(){ const t = $("#ms-idea").value.trim(); if (!t){ toast("Escribe qué plato es"); return; } setSlot({tipo:"congelado", receta_id:null, titulo:t, grupo:grupoDe({titulo:t, ingredientes:[]}, "otro"), batch:false, nota:"Sacar del congelador la noche antes"}); },
   mFree(){ setSlot(LIBRE()); },
   mNone(){ setSlot(null); },
-  mOpen(b){ S.backTo = "menu"; S.detailTab = "ings"; go("detail", b.dataset.id); },
+  mOpen(b){
+    S.backTo = "menu"; S.detailTab = "ings";
+    const id = b.dataset.id, v = verDe(id, menuKey());
+    if (v){ S.verSel[selKey(id)] = v.id; saveVerSel(); delete S.servings[id]; }
+    go("detail", id);
+  },
   mShop(b){ b.closest(".ing")?.classList.toggle("done", b.checked); menuPatch({compra: {[b.dataset.k]: b.checked}}); },
   mBatchStep(b){ b.closest(".ing")?.classList.toggle("done", b.checked); menuPatch({batchHecho: {[b.dataset.i]: b.checked}}); },
   mCopyMenu(){ if (S.menu) copyText(menuText(S.menu)); closeSheet(); },
@@ -2462,7 +2717,7 @@ const MENU_ACT = {
   mDelete(){
     closeSheet();
     confirmSheet("¿Borrar el menú?", "Se borra el menú de la semana para toda la familia. Las recetas no se tocan.", "Borrar menú", async () => {
-      try { await S.db.doc("menus/actual").delete(); closeSheet(); toast("Menú borrado"); } catch(e){ closeSheet(); toast(dbErr(e)); }
+      try { await S.db.doc(menuPath()).delete(); closeSheet(); toast("Menú borrado"); } catch(e){ closeSheet(); toast(dbErr(e)); }
     }, true);
   }
 };
@@ -2570,6 +2825,12 @@ function syncBoxHTML(){
     <p class="hint">Las recetas se guardan en el archivo recetario.json dentro de la carpeta que elijas, con las fotos en una subcarpeta. Si compartes esa carpeta en Dropbox con la familia, todos usáis el mismo recetario.</p>
     ${fixed ? "" : `<label class="lbl" for="sy-key">Clave de la app de Dropbox (App key)</label><input id="sy-key" class="inp" autocomplete="off" value="${esc(info.appKey)}">`}
     <label class="lbl" for="sy-path">Carpeta en Dropbox</label><input id="sy-path" class="inp" value="${esc(info.path)}">
+    <details class="redir"${st.state === "error" || /redirect/i.test(location.search) ? " open" : ""}><summary>¿Dropbox dice «Invalid redirect_uri»?</summary>
+      <p class="small" style="margin:6px 0">En tu app de Dropbox (dropbox.com/developers/apps → tu app → Settings → <b>Redirect URIs</b>) tiene que estar <b>exactamente</b> esta dirección, letra a letra y con la barra <b>/</b> del final:</p>
+      <code class="redir-uri">${esc(sy.redirectURI())}</code>
+      <div class="row-btns"><button class="btn" data-act="copyRedirect">Copiar dirección</button></div>
+      <p class="small muted" style="margin:6px 0 0">Pégala allí, pulsa <b>Add</b> y vuelve a pulsar «Conectar con Dropbox». Si abres la app desde otra dirección (otro móvil con otra URL, o desde tu ordenador en local), añade también esa.</p>
+    </details>
     ${st.state === "error" ? `<p class="err" style="margin:0">${esc(st.msg)}</p>` : ""}
     <button class="btn primary" data-act="syncConnect">Conectar con Dropbox</button>
     <span class="lbl" style="margin-top:12px">O guardar en una carpeta del móvil</span>
@@ -2596,7 +2857,8 @@ function aiErrMsg(e){
 function settingsSheet(){
   const c = window.__aiCfg();
   openSheet(`<h2>Ajustes</h2>
-    <div class="field"><label class="lbl" for="st-name">Tu nombre</label><input id="st-name" class="inp" value="${esc(window.__nombre() || "")}" placeholder="Javier"><span class="hint">Aparece junto a tus notas cuando compartís el recetario.</span></div>
+    ${S.me ? `<div class="field"><span class="lbl">Eres</span><div class="whoami">${avatar(S.me)}<b>${esc(personaNombre(S.me))}</b><button class="btn" data-act="changeWho">Cambiar de persona</button></div></div>` : ""}
+    <div class="field"><label class="lbl" for="st-name">Tu nombre</label><input id="st-name" class="inp" value="${esc(window.__nombre() || "")}" placeholder="Javier"><span class="hint">Así te ven los demás en las notas, las versiones y las carpetas.</span></div>
     <div class="field"><label class="lbl" for="st-prov">Inteligencia artificial</label><select id="st-prov" class="inp">
       <option value="">Sin IA (usar «Copiar con el prompt»)</option>
       <option value="gemini">Gemini de Google (tiene uso gratuito)</option>
@@ -2623,7 +2885,9 @@ function settingsSheet(){
     const upd = () => { $("#st-aiopts", sh).hidden = !prov.value; $("#st-help", sh).innerHTML = help[prov.value] || ""; $("#st-model", sh).placeholder = window.__defModel[prov.value] || ""; };
     prov.onchange = upd; upd();
     $("#st-save", sh).onclick = async () => {
-      window.__setNombre($("#st-name", sh).value);
+      const nn = $("#st-name", sh).value.trim();
+      if (nn && S.me && nn !== personaNombre(S.me)){ try { await updPersona({nombre: nn}); } catch(e){} }
+      if (nn) window.__setNombre(nn);
       S.uid = window.__nombre();
       const cfg = {prov: prov.value, key: $("#st-key", sh).value.trim(), model: $("#st-model", sh).value.trim()};
       window.__setAiCfg(cfg);
@@ -2653,7 +2917,7 @@ async function exportBackup(){
     for (const p of (r.pasos || [])){ const q = {...p}; if (p.foto){ const d = await blobIdToDataURL(p.foto); if (d) q.foto_data = d; } pasos.push(q); }
     recetas.push({...r, pasos, fotos_data});
   }
-  const data = {formato: "recetario-copia-v1", exportado: new Date().toISOString(), de: S.uid || null, recetas, menu: S.menu || null};
+  const data = {formato: "recetario-copia-v1", exportado: new Date().toISOString(), de: S.uid || null, recetas, menu: S.menu || null, personas: S.personas, versiones: S.versiones};
   await saveFile(`recetario-${slug(S.uid || "familia")}-${today()}.json`, JSON.stringify(data));
 }
 async function mergeBackup(full, withMenu){
@@ -2678,7 +2942,9 @@ async function mergeBackup(full, withMenu){
     else if (String(r.actualizadaEn || "") > String(local.actualizadaEn || "")){ await ref.set({...r, valoraciones: val, favorita: !!local.favorita, id: undefined}); act++; }
     else if (JSON.stringify(val) !== JSON.stringify(local.valoraciones || {})){ await ref.update({valoraciones: val}); act++; }
   }
-  if (withMenu && full.menu && typeof full.menu === "object") await S.db.doc("menus/actual").set(full.menu);
+  if (withMenu && full.menu && typeof full.menu === "object") await S.db.doc(menuPath()).set(full.menu);
+  for (const [pid, pd] of Object.entries(full.personas || {})) if (/^[a-z0-9-]{1,40}$/.test(pid) && pd && typeof pd === "object" && !S.personas[pid]) await S.db.doc("personas/" + pid).set(pd);
+  for (const v of (full.versiones || [])) if (v && v.id && /^[A-Za-z0-9_\-]{1,120}$/.test(v.id) && !S.versiones.some(x => x.id === v.id)){ const {id, ...vd} = v; await S.db.doc("versiones/" + id).set(vd); }
   return {nuevas, act};
 }
 function mergePreview(sh, full){
@@ -2728,6 +2994,7 @@ const EXTRA_ACT = {
     if (r.fotos > 0) partes.push(`${r.fotos} ${r.fotos === 1 ? "foto nueva" : "fotos nuevas"}`);
     toast(partes.length ? "Actualizado: " + partes.join(" y ") : "Todo al día");
   },
+  copyRedirect(){ copyText(window.__sync.redirectURI()); },
   async syncGrant(){ const ok = await window.__sync.grant(); toast(ok ? "Acceso concedido" : "Sin permiso para la carpeta"); },
   syncOff(){
     confirmSheet("¿Desconectar?", "Las recetas se quedan en este móvil, pero dejarán de guardarse fuera de él hasta que vuelvas a conectar.", "Desconectar", async () => { window.__sync.disconnect(); closeSheet(); toast("Desconectado"); }, true);
@@ -2750,7 +3017,25 @@ const ACT = {
   tab(b){ S.tab = b.dataset.tab; savePrefs(); updateList(); renderNav(); },
   navRec(){ S.navShop = false; if (S.tab === "favoritas"){ S.tab = "todas"; savePrefs(); } if (S.view === "list"){ updateList(); renderNav(); window.scrollTo(0,0); } else go("list"); },
   navFav(){ S.navShop = false; S.tab = "favoritas"; savePrefs(); if (S.view === "list"){ updateList(); renderNav(); window.scrollTo(0,0); } else go("list"); },
-  navMenu(){ S.navShop = false; if (S.view === "menu"){ renderNav(); window.scrollTo(0,0); } else go("menu"); },
+  navFold(){ S.navShop = false; go("people"); },
+  openVer(b){ const id = b.dataset.id; S.verSel[selKey(id)] = b.dataset.v; saveVerSel(); delete S.servings[id]; S.backTo = "people"; S.detailTab = "ings"; go("detail", id); },
+  openPerson(b){ S.personId = b.dataset.pid; S.personSec = "fav"; go("person"); },
+  personSec(b){ S.personSec = b.dataset.k; render(); },
+  verMenuDe(b){ S.navShop = false; setMenuOwner(b.dataset.pid); go("menu"); },
+  menuDe(b){ setMenuOwner(b.dataset.k); render(); },
+  soy(b){ entrarComo(b.dataset.pid, personaNombre(b.dataset.pid)); },
+  changeWho(){ closeSheet(); S.me = null; try { localStorage.removeItem("recetario-persona"); } catch(e){} S.view = "who"; $("#view").innerHTML = ""; render(); window.scrollTo(0,0); },
+  pickVer(b){ const id = S.currentId; S.verSel[selKey(id)] = b.dataset.v; saveVerSel(); delete S.servings[id]; S.checked = {}; render(); },
+  newVer(){ const r = getR(S.currentId); if (r) openVersionEditor(r, null); },
+  editVer(){ const r = getR(S.currentId), v = r && versionsOf(r.id).find(x => x.autor === S.me); if (v) openVersionEditor(r, v); },
+  delVer(){
+    const r = getR(S.currentId), v = r && versionsOf(r.id).find(x => x.autor === S.me); if (!v) return;
+    confirmSheet("¿Borrar tu versión?", `Se borra tu versión de "${r.titulo}". La receta original y las versiones de los demás no cambian.`, "Borrar", async () => {
+      try { await S.db.doc("versiones/" + v.id).delete(); S.verSel[selKey(r.id)] = "orig"; saveVerSel(); delete S.servings[r.id]; closeSheet(); toast("Versión borrada"); } catch(e){ closeSheet(); toast(dbErr(e)); }
+    }, true);
+  },
+  async rmTag(b){ const r = getR(S.currentId); if (!r) return; try { await updPersona({etiquetas: {[r.id]: misTags(r.id).filter(t => t !== b.dataset.t)}}); } catch(e){ toast(dbErr(e)); } },
+  navMenu(){ S.navShop = false; if (S.me) setMenuOwner(S.me); if (S.view === "menu"){ render(); window.scrollTo(0,0); } else go("menu"); },
   navShop(){
     S.navShop = true;
     if (S.view !== "menu") go("menu"); else renderNav();
@@ -2759,9 +3044,13 @@ const ACT = {
     else toast(S.menu ? "Este menú no tiene nada que comprar." : "Haz primero el menú de la semana y aquí saldrá la lista de la compra.");
   },
   cat(b){ S.cat = b.dataset.cat || null; updateList(); },
-  open(b){ S.backTo = "list"; S.detailTab = "ings"; go("detail", b.dataset.id); },
+  open(b){
+    S.backTo = S.view === "person" ? "person" : "list"; S.detailTab = "ings";
+    if (S.view === "person" && S.personSec === "ver"){ S.verSel[selKey(b.dataset.id)] = verId(b.dataset.id, S.personId); saveVerSel(); delete S.servings[b.dataset.id]; }
+    go("detail", b.dataset.id);
+  },
   detailTab(b){ S.detailTab = b.dataset.t; render(); $("#dt-" + S.detailTab)?.focus(); },
-  back(){ if (S.view === "detail" && S.backTo === "menu") go("menu"); else go("list"); },
+  back(){ if (S.view === "detail" && S.backTo === "menu") go("menu"); else if (S.view === "detail" && S.backTo === "person" && S.personas[S.personId]) go("person"); else if (S.view === "detail" && S.backTo === "people") go("people"); else go("list"); },
   edit(){ closeSheet(); const r = getR(S.currentId); if (r) openEditor(JSON.parse(JSON.stringify(r)), false); },
   cancelEdit(){
     const d = S.draft;
@@ -2769,8 +3058,8 @@ const ACT = {
     if (S.assets && d) added.forEach(id => S.assets.delete(id).catch(()=>{}));
     const back = d && d.id; S.draft = null; go(back ? "detail" : "list", back || undefined);
   },
-  async fav(){ const r = getR(S.currentId); if (!r) return; try { await updateRecipe(r.id, {favorita: !r.favorita}); } catch(e){ toast(dbErr(e)); } },
-  serv(b){ const r = getR(S.currentId); if (!r) return; const cur = servingsFor(r); const step = r.raciones ? 1 : .5; S.servings[r.id] = Math.max(step, cur + (+b.dataset.d)*step); render(); },
+  async fav(){ const r = getR(S.currentId); if (!r || !S.me) return; const on = !isFav(r); try { await updPersona({favoritas: {[r.id]: on}}); toast(on ? "Añadida a tus favoritas" : "Quitada de tus favoritas"); } catch(e){ toast(dbErr(e)); } },
+  serv(b){ const r = effR(S.currentId); if (!r) return; const cur = servingsFor(r); const step = r.raciones ? 1 : .5; S.servings[r.id] = Math.max(step, cur + (+b.dataset.d)*step); render(); },
   check(b){ S.checked[b.dataset.k] = b.checked; b.closest(".ing")?.classList.toggle("done", b.checked); },
   timer(b){ startTimer(parseFloat(b.dataset.min), b.dataset.label); },
   stopTimer(b){ S.timers = S.timers.filter(t => String(t.id) !== b.dataset.id); renderTimers(); },
@@ -2799,7 +3088,7 @@ const ACT = {
     const r = getR(S.currentId); if (!r) return;
     closeSheet();
     confirmSheet("¿Eliminar esta receta?", `"${r.titulo}" se borrará para toda la familia, con sus fotos. No se puede deshacer.`, "Eliminar", async () => {
-      try { await S.db.doc("recetas/"+r.id).delete(); if (S.assets) for (const a of (r.fotos||[])) { try { await S.assets.delete(a); } catch(e){} }
+      try { await S.db.doc("recetas/"+r.id).delete(); for (const v of versionsOf(r.id)) { try { await S.db.doc("versiones/" + v.id).delete(); } catch(e){} } if (S.assets) for (const a of (r.fotos||[])) { try { await S.assets.delete(a); } catch(e){} }
         closeSheet(); toast("Receta eliminada"); go("list"); } catch(e){ closeSheet(); toast(dbErr(e)); }
     }, true);
   },
@@ -2875,7 +3164,17 @@ document.addEventListener("input", e => {
   if (e.target.id === "q"){ S.q = e.target.value; updateList(); }
   if (e.target.id === "ms-q"){ const q = deacc(e.target.value.toLowerCase().trim()); $$("#ms-list button").forEach(b => { b.hidden = !!q && !b.dataset.s.includes(q); }); }
 });
-document.addEventListener("submit", e => { if (e.target.id === "editform"){ e.preventDefault(); saveDraft(); } });
+document.addEventListener("submit", async e => {
+  if (e.target.id === "editform"){ e.preventDefault(); saveDraft(); }
+  if (e.target.id === "whoform"){ e.preventDefault(); crearPersona(); }
+  if (e.target.id === "tagform"){
+    e.preventDefault();
+    const r = getR(S.currentId), t = ($("#tag-in")?.value || "").trim().replace(/\s+/g, " ").slice(0, 30);
+    if (!r || !t) return;
+    const cur = misTags(r.id); if (cur.some(x => x.toLowerCase() === t.toLowerCase())){ $("#tag-in").value = ""; return; }
+    try { await updPersona({etiquetas: {[r.id]: [...cur, t]}}); toast(`Etiqueta «${t}» en tu carpeta`); } catch(err){ toast(dbErr(err)); }
+  }
+});
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ if ($("#overlay").innerHTML) closeSheet(); else if (S.cookOpen) closeCook(); } });
 document.addEventListener("visibilitychange", () => { if (S.cookOpen && document.visibilityState === "visible" && !S.wakeLock) { try { navigator.wakeLock?.request("screen").then(l => S.wakeLock = l).catch(()=>{}); } catch(e){} } });
 
@@ -2887,6 +3186,7 @@ render();
   Object.assign(S, {db, user, assets, sample, downloads});
   if (user){ try { S.uid = await user.id(); } catch(e){} try { const c = await user.can("data.write"); S.canWrite = c !== false; } catch(e){} }
   S.uid = window.__nombre();
+  if (!S.me && S.uid && personaId(S.uid)){ S.me = personaId(S.uid); try { localStorage.setItem("recetario-persona", S.me); } catch(e){} }
   if (sample){ try { const lim = await sample.limits(); S.canImages = !!lim.images; if (lim.images) S.maxImages = Math.min(5, lim.images.maxCount || 5); } catch(e){} }
   if (!db){ S.noDb = true; S.canWrite = false; S.loaded = true; if (S.view === "list") { $("#view").innerHTML = ""; } render(); return; }
   if (S.view === "list") $("#view").innerHTML = "";
@@ -2894,6 +3194,7 @@ render();
   const sub = () => db.collection("recetas").onSnapshot(snap => {
     S.recetas = snap.docs.map(d => ({...d.data(), id: d.id}));
     S.loaded = true;
+    if (S.me && !S._ensured){ S._ensured = true; ensurePersona().then(() => { try { localStorage.setItem("recetario-persona", S.me); } catch(e){} }).catch(() => {}); }
     if (S.view !== "edit") render();
   }, err => {
     if (err && err.code === "unavailable") setTimeout(sub, 3000);
@@ -2901,10 +3202,20 @@ render();
   });
   sub();
   setTimeout(handleShareTarget, 300);
-  db.doc("menus/actual").onSnapshot(snap => {
-    S.menu = snap.exists ? snap.data() : null; S.menuLoaded = true;
+  db.collection("menus").onSnapshot(snap => {
+    S.menus = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    S.menu = S.menus[menuKey()] || null; S.menuLoaded = true;
     if (S.view === "menu") render();
   }, () => { S.menuLoaded = true; if (S.view === "menu") render(); });
+  db.collection("personas").onSnapshot(snap => {
+    S.personas = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    if (S.me && !S.personas[S.me] && S.loaded && !S._ensured){ S._ensured = true; ensurePersona().catch(() => {}); }
+    if (S.view === "list") updateList(); else if (S.view !== "edit") render();
+  });
+  db.collection("versiones").onSnapshot(snap => {
+    S.versiones = snap.docs.map(d => ({...d.data(), id: d.id}));
+    if (S.view === "list") updateList(); else if (S.view !== "edit") render();
+  });
 })();
 </script>
 

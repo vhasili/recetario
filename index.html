@@ -491,6 +491,8 @@ body.has-nav{padding-bottom:calc(170px + var(--hb))}
 <script>
 /* CONFIGURACIÓN: pega entre las comillas la "App key" de tu app de Dropbox */
 window.RECETARIO_DROPBOX_KEY = "";
+/* Dirección del servicio que lee Instagram (carpeta servicio/). Ej.: https://recetario-instagram.tu-usuario.workers.dev */
+window.RECETARIO_SERVICIO = "";
 </script>
 <script>
 /* Recetario da Casa · versión independiente
@@ -635,18 +637,19 @@ window.RECETARIO_DROPBOX_KEY = "";
     if (status === 400 && /api key|api_key|credential/i.test(msg || "")) return {code: "bad_key", message: msg};
     return {code: "upstream_error", message: msg || ("HTTP " + status)};
   }
-  async function ask(prompt, images, signal){
+  async function ask(prompt, images, signal, partes){
     const c = window.__aiCfg();
     if (!c.prov || !c.key) throw {code: "not_granted"};
     const model = (c.model || "").trim() || DEF_MODEL[c.prov];
     const imgs = [];
     for (const b of (images ? Array.from(images) : [])) imgs.push(await toJPEG(b));
+    const P = partes || [...imgs.map(d => ({jpg: d})), {text: prompt}];
     let r, j;
     try {
       if (c.prov === "gemini"){
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {method: "POST", signal,
           headers: {"Content-Type": "application/json", "x-goog-api-key": c.key},
-          body: JSON.stringify({contents: [{role: "user", parts: [...imgs.map(d => ({inline_data: {mime_type: "image/jpeg", data: d}})), {text: prompt}]}], generationConfig: {responseMimeType: "application/json"}})});
+          body: JSON.stringify({contents: [{role: "user", parts: P.map(p => p.jpg ? {inline_data: {mime_type: "image/jpeg", data: p.jpg}} : p.wav ? {inline_data: {mime_type: "audio/wav", data: p.wav}} : {text: p.text})}], generationConfig: {responseMimeType: "application/json"}})});
         j = await r.json().catch(() => ({}));
         if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
         return ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || "").join("");
@@ -654,7 +657,7 @@ window.RECETARIO_DROPBOX_KEY = "";
       if (c.prov === "openai"){
         r = await fetch("https://api.openai.com/v1/chat/completions", {method: "POST", signal,
           headers: {"Content-Type": "application/json", "Authorization": "Bearer " + c.key},
-          body: JSON.stringify({model, response_format: {type: "json_object"}, messages: [{role: "user", content: [...imgs.map(d => ({type: "image_url", image_url: {url: "data:image/jpeg;base64," + d}})), {type: "text", text: prompt}]}]})});
+          body: JSON.stringify({model, response_format: {type: "json_object"}, messages: [{role: "user", content: P.map(p => p.jpg ? {type: "image_url", image_url: {url: "data:image/jpeg;base64," + p.jpg}} : {type: "text", text: p.text})}]})});
         j = await r.json().catch(() => ({}));
         if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
         return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
@@ -662,7 +665,7 @@ window.RECETARIO_DROPBOX_KEY = "";
       if (c.prov === "anthropic"){
         r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", signal,
           headers: {"Content-Type": "application/json", "x-api-key": c.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
-          body: JSON.stringify({model, max_tokens: 12000, messages: [{role: "user", content: [...imgs.map(d => ({type: "image", source: {type: "base64", media_type: "image/jpeg", data: d}})), {type: "text", text: prompt}]}]})});
+          body: JSON.stringify({model, max_tokens: partes ? 24000 : 12000, messages: [{role: "user", content: P.map(p => p.jpg ? {type: "image", source: {type: "base64", media_type: "image/jpeg", data: p.jpg}} : {type: "text", text: p.text})}]})});
         j = await r.json().catch(() => ({}));
         if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
         return (j.content || []).filter(b => b.type === "text").map(b => b.text).join("");
@@ -674,6 +677,15 @@ window.RECETARIO_DROPBOX_KEY = "";
       throw {code: "network", message: String(e && e.message || e)};
     }
   }
+  /* Lo que se dice en el vídeo, con sus segundos (solo ChatGPT: Gemini escucha el audio él mismo) */
+  window.__transcribir = async (wav, signal) => {
+    const f = new FormData(); f.append("file", wav, "voz.wav"); f.append("model", "whisper-1"); f.append("response_format", "verbose_json");
+    let r, j;
+    try { r = await fetch("https://api.openai.com/v1/audio/transcriptions", {method: "POST", signal, headers: {"Authorization": "Bearer " + window.__aiCfg().key}, body: f}); j = await r.json().catch(() => ({})); }
+    catch(e){ throw e && e.name === "AbortError" ? {code: "cancelled"} : {code: "network"}; }
+    if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
+    return (j.segments || []).map(x => `${Number(x.start).toFixed(1)}: ${String(x.text).trim()}`).join("\n") || j.text || "";
+  };
   function parseJSON(t){
     t = String(t || "").trim();
     try { return JSON.parse(t); } catch(e){}
@@ -681,7 +693,7 @@ window.RECETARIO_DROPBOX_KEY = "";
     for (const [a, b] of [["{", "}"], ["[", "]"]]){ const i = t.indexOf(a), k = t.lastIndexOf(b); if (i >= 0 && k > i){ try { return JSON.parse(t.slice(i, k + 1)); } catch(e){} } }
     throw {code: "invalid_json", text: t};
   }
-  const SAMPLE = async (input, opts) => ({text: await ask(typeof input === "string" ? input : input.map(m => m.content).join("\n\n"), opts && opts.images, opts && opts.signal), truncated: false});
+  const SAMPLE = async (input, opts) => ({text: await ask(typeof input === "string" ? input : input.map(m => m.content).join("\n\n"), opts && opts.images, opts && opts.signal, opts && opts.partes), truncated: false});
   SAMPLE.json = async (input, opts) => parseJSON((await SAMPLE(input, opts)).text);
   SAMPLE.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 5, maxInputBytes: 20e6, mediaTypes: ["image/jpeg","image/png","image/webp"]}});
   window.__sample = SAMPLE;
@@ -1644,6 +1656,7 @@ function detailHTML(r){
   ${tagsBlock}
   ${r.notas ? `<section class="panel"><div class="phead"><h2>Notas</h2></div><p class="notes">${esc(r.notas)}</p></section>` : ""}
   ${r.nuestraVersion ? `<section class="panel"><div class="phead"><h2>Nuestra versión</h2></div><p class="notes">${esc(r.nuestraVersion)}</p></section>` : ""}
+  ${EXTRACTOR.comentariosHTML(r)}
   ${(r.etiquetas||[]).length ? `<div class="chips" style="flex-wrap:wrap">${r.etiquetas.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
   ${(r.pasos||[]).length ? `<div class="cookbar"><button class="btn primary" data-act="cook">Cocinar paso a paso</button></div>` : ""}`;
 }
@@ -1734,10 +1747,12 @@ function addSheet(pre){
     <div class="field"><label class="lbl" for="ai-text">Texto o dictado</label>
       <textarea id="ai-text" rows="6" placeholder="Ej.: Bizcocho de yogur. Tres huevos, un yogur natural, la medida del yogur de aceite, dos de azúcar y tres de harina, un sobre de levadura. Batir los huevos con el azúcar… horno a 180 grados 35 minutos.">${esc(pre.text || "")}</textarea></div>
     ${ai ? `<div class="field"><label class="lbl" for="ai-files">Fotos o capturas (hasta ${S.maxImages})</label>
-      <input id="ai-files" type="file" accept="image/*" multiple><span class="hint" id="ai-files-n">Papel, libro, notas del móvil o capturas de Instagram y TikTok.</span></div>` : ""}
+      <input id="ai-files" type="file" accept="image/*" multiple><span class="hint" id="ai-files-n">Papel, libro, notas del móvil o capturas de Instagram y TikTok.</span></div>
+    <div class="field"><label class="lbl" for="ai-video">O un vídeo del móvil</label>
+      <input id="ai-video" type="file" accept="video/*"><span class="hint">La IA saca la receta y una foto de cada paso.</span></div>` : ""}
     <div class="field"><label class="lbl" for="ai-url">Enlace de origen (opcional)</label>
       <input id="ai-url" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…" value="${esc(pre.url || "")}"></div>
-    <p class="hint">La IA no puede abrir Instagram ni TikTok: pega también el texto del post o sube una captura. Si solo tienes el enlace, pulsa «Guardar enlace para después». También puedes pegar varios enlaces a la vez en el cuadro de texto.</p>
+    <p class="hint">${ai && EXTRACTOR.servicio() ? "Con un enlace de Instagram basta: la receta se crea sola, con fotos de los pasos. De TikTok y otros sitios," : "La IA no puede abrir Instagram ni TikTok:"} pega también el texto del post o sube una captura o el vídeo. Si solo quieres guardar el enlace, pulsa «Guardar enlace para después». También puedes pegar varios enlaces a la vez en el cuadro de texto.</p>
     <div id="ai-status"></div>
     ${ai ? `<div class="row-btns"><button class="btn primary" id="ai-go">Ordenar con IA</button><button class="btn" data-act="saveLinks">Guardar enlace para después</button><button class="btn" data-act="manualPre">Escribir a mano</button></div>`
       : `<div class="row-btns"><button class="btn primary" id="ai-copy">Copiar con el prompt</button><button class="btn" data-act="import">Importar JSON</button><button class="btn" data-act="saveLinks">Guardar enlace para después</button><button class="btn" data-act="manualPre">Escribir a mano</button></div>
@@ -1776,9 +1791,13 @@ async function runAI(sh){
   const files = fileInput ? Array.from(fileInput.files).slice(0, S.maxImages) : [];
   const st = $("#ai-status", sh), goBtn = $("#ai-go", sh);
   const onlyLinks = /^\s*(https?:\/\/\S+\s*)+$/.test(text);
+  const vid = $("#ai-video", sh) && $("#ai-video", sh).files[0];
+  const enlace = url || (onlyLinks ? text.split(/\s+/)[0] : "");
+  if (vid){ EXTRACTOR.abrir({url: enlace, archivo: vid, texto: onlyLinks ? "" : text}); return; }
+  if (!files.length && (!text || onlyLinks) && EXTRACTOR.esInstagram(enlace) && EXTRACTOR.servicio()){ EXTRACTOR.abrir({url: enlace}); return; }
   if ((!text || onlyLinks) && !files.length){
     st.innerHTML = url || onlyLinks
-      ? `<p class="err">Instagram y TikTok no dejan leer la receta solo con el enlace. Pega el texto del post, sube una captura o pulsa «Guardar enlace para después».</p>`
+      ? `<p class="err">Instagram y TikTok no dejan leer la receta solo con el enlace. Pega el texto del post, sube una captura o el vídeo, o pulsa «Guardar enlace para después».</p>`
       : `<p class="err">Pega o dicta la receta, o elige alguna foto.</p>`;
     return;
   }
@@ -2868,6 +2887,7 @@ function settingsSheet(){
       <div class="field"><label class="lbl" for="st-key">Clave de API</label><input id="st-key" class="inp" type="password" autocomplete="off" value="${esc(c.key || "")}"><span class="hint" id="st-help"></span></div>
       <div class="field"><label class="lbl" for="st-model">Modelo (opcional)</label><input id="st-model" class="inp" value="${esc(c.model || "")}"></div>
     </div>
+    <div class="field"><label class="lbl" for="st-serv">Servicio para leer Instagram</label><input id="st-serv" class="inp" type="url" inputmode="url" autocomplete="off" value="${esc(EXTRACTOR.servicio())}" placeholder="https://….workers.dev"><span class="hint">Con él y la IA, al compartir un enlace de Instagram la receta se crea sola. A la IA se envían el texto, la voz y unas 60 imágenes del vídeo.</span></div>
     <div id="st-status"></div>
     <button class="btn primary block" id="st-save">Guardar</button>
     <div class="field" id="sy-box" style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px">${syncBoxHTML()}</div>
@@ -2890,7 +2910,7 @@ function settingsSheet(){
       if (nn) window.__setNombre(nn);
       S.uid = window.__nombre();
       const cfg = {prov: prov.value, key: $("#st-key", sh).value.trim(), model: $("#st-model", sh).value.trim()};
-      window.__setAiCfg(cfg);
+      window.__setAiCfg(cfg); EXTRACTOR.ponServicio($("#st-serv", sh).value);
       const st = $("#st-status", sh), b = $("#st-save", sh);
       if (cfg.prov && cfg.key){
         b.disabled = true; st.innerHTML = `<div class="status"><span class="spin"></span>Probando la IA…</div>`;
@@ -2967,7 +2987,8 @@ function handleShareTarget(){
     const t = [qp.get("title"), qp.get("text")].filter(Boolean).join("\n").trim();
     let u = qp.get("url") || "";
     if (!u){ const m = t.match(/https?:\/\/\S+/); if (m) u = m[0]; }
-    if (t || u){ history.replaceState(null, "", location.pathname); addSheet({text: t, url: u}); }
+    if (t || u){ history.replaceState(null, "", location.pathname);
+      if (EXTRACTOR.esInstagram(u) && EXTRACTOR.listo()) EXTRACTOR.abrir({url: u}); else addSheet({text: t, url: u}); }
   } catch(e){}
 }
 const EXTRA_ACT = {
@@ -3219,6 +3240,7 @@ render();
 })();
 </script>
 
+<script src="extractor.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

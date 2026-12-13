@@ -72,6 +72,16 @@ Sin IA, «Añadir receta» copia el texto con un prompt preparado: lo pegas en C
 
 Con IA, en ⚙ Ajustes elige **Gemini** (uso gratuito; clave en https://aistudio.google.com/apikey con tu Gmail), **ChatGPT** o **Claude** (de pago, aparte de las suscripciones). La clave se guarda solo en ese móvil.
 
+## 4 bis. Recetas desde Instagram con solo el enlace
+
+Con la IA puesta y el servicio que lee Instagram instalado, la receta se crea sola: ingredientes, pasos, una foto de cada paso, la portada y los primeros comentarios. Se guarda en **Por probar**, en el repositorio común, y desde ahí cada persona puede hacer su versión.
+
+- **Android:** en Instagram, **Compartir → Recetario**.
+- **iPhone:** en Instagram, **Compartir → Copiar enlace**; en Recetario, **+**, pega el enlace y pulsa **Ordenar con IA**.
+- **Cualquier otro vídeo** (TikTok, WhatsApp, grabado por ti): **+** → **O un vídeo del móvil**. No necesita el servicio.
+
+El servicio se instala una sola vez para toda la familia. Los pasos están en `INSTALAR-EXTRACTOR.md`.
+
 ## 5. Cómo se usa
 
 - **Cada persona, lo suyo:** las **recetas son comunes** para toda la familia, pero cada persona tiene su **carpeta** y su **menú**.
@@ -107,8 +117,9 @@ Con IA, en ⚙ Ajustes elige **Gemini** (uso gratuito; clave en https://aistudio
 
 ## Actualizar la app
 
-Sube a GitHub los archivos que hayan cambiado encima de los anteriores (**Add file → Upload files → Commit changes**). Normalmente son `index.html`, `sw.js` y, a veces, `manifest.webmanifest`. Las recetas no se tocan.
+Sube a GitHub los archivos que hayan cambiado encima de los anteriores (**Add file → Upload files → Commit changes**). Normalmente son `index.html`, `sw.js`, `extractor.js` y, a veces, `manifest.webmanifest`. `extractor.js` tiene que estar siempre: sin él la app no funciona. Las recetas no se tocan.
 
 - Si tenías la App key de Dropbox puesta en `index.html`, vuelve a ponerla después de subirlo (lápiz ✏️, pégala entre las comillas de `window.RECETARIO_DROPBOX_KEY = "";` y guarda).
+- Haz lo mismo con la dirección del servicio de Instagram (`window.RECETARIO_SERVICIO = "";`), si la tenías puesta.
 - `sw.js` lleva un número de versión (`const CACHE = "recetario-v…"`). Cada vez que cambia `index.html` hay que subir ese número, para que los móviles descarguen la versión nueva.
 - Después, abre la app en cada móvil y ordenador y recárgala una o dos veces.

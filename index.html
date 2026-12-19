@@ -827,6 +827,39 @@ window.RECETARIO_SERVICIO = "";
       return stamp(await fh.getFile());
     }
   };
+  /* ---- Infomaniak kDrive, a través del servicio de Render (la clave de kDrive solo está allí) ---- */
+  const KDRIVE = {
+    async pedir(path, o = {}, rev){
+      const s = o.s || sget(), u = new URL(s.url + "/kdrive"); u.searchParams.set("archivo", path.replace(/^\/+/, "")); if (rev) u.searchParams.set("rev", "1");
+      const r = await fetch(u, {method: o.method || "GET", body: o.body, cache: "no-store", headers: {"Authorization": "Bearer " + encodeURIComponent(s.clave), ...(o.headers || {})}});
+      if (r.ok) return r;
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404 && j.error === "no_existe") return null;
+      const c = {clave: "auth", conflicto: "conflict", espera: "rate_limited"}[j.error];
+      throw {code: c || "kdrive", message: {
+        origen: "El servicio no acepta esta app: revisa la variable ORIGEN en Render.",
+        config: "En Render falta o está mal: " + (j.detalle || "alguna variable") + ".",
+        token: "Infomaniak no acepta el token: crea otro y cámbialo en Render.",
+        permiso: "El token no tiene permiso para este kDrive. Revisa el permiso «drive» y KDRIVE_ID.",
+        lleno: "Tu kDrive está lleno.", grande: "El archivo es demasiado grande."}[j.error]
+        || (r.status === 404 ? "El servicio de Render es el antiguo: sube allí el render.js nuevo." : "El servicio no ha podido usar kDrive" + (j.detalle ? " (" + j.detalle + ")" : "") + ".")};
+    },
+    async rev(path){ return (await (await this.pedir(path, {}, true)).json()).rev || null; },
+    async download(path){ const r = await this.pedir(path); return r && {blob: await r.blob(), rev: r.headers.get("X-Rev")}; },
+    async upload(path, blob, rev){ return (await (await this.pedir(path, {method: "PUT", body: blob, headers: {"Content-Type": "application/octet-stream", ...(rev ? {"X-Rev": rev} : {})}})).json()).rev; },
+    /* Se comprueba antes de cambiar nada: si falla, sigue la conexión de antes */
+    async connect(url, clave){
+      url = String(url || "").trim(); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+      try { url = new URL(url).origin; } catch(e){ throw {code: "kdrive", message: "Esa dirección no es válida."}; }
+      const s = {prov: "kdrive", url, clave: String(clave || "").trim(), subidas: []};
+      const r = await this.pedir("recetario.json", {s}, true);
+      let j = null; try { j = await r.json(); } catch(e){}
+      if (!j || !("rev" in j)) throw {code: "kdrive", message: "Esa dirección no es la del servicio de Render."};
+      while (SYNC.busy) await new Promise(x => setTimeout(x, 200));
+      sset(s); SYNC.rev = undefined; SYNC.dirty = true; SYNC.setStatus({state: "busy"}); SYNC.run();
+    }
+  };
+  const nube = () => sget().prov === "kdrive" ? "kDrive" : "Dropbox";
   async function useHandle(h){
     dirHandle = h; await idbPut("docs", DIRKEY, h);
     sset({prov: "carpeta", name: h.name, subidas: []});
@@ -886,8 +919,8 @@ window.RECETARIO_SERVICIO = "";
   }
   const SYNC = {
     status: {state: "off"}, timer: null, busy: false, again: false, justConnected: false, dirty: false, rev: undefined, checking: false,
-    provider(){ const s = sget(); return window.__syncProvider || (s.prov === "dropbox" && s.refresh ? DBX : s.prov === "carpeta" && dirHandle ? FOLDER : null); },
-    base(){ return window.__syncProvider ? (window.__syncBase || "/Recetario") : sget().prov === "carpeta" ? "" : sget().path; },
+    provider(){ const s = sget(); return window.__syncProvider || (s.prov === "dropbox" && s.refresh ? DBX : s.prov === "kdrive" && s.url && s.clave ? KDRIVE : s.prov === "carpeta" && dirHandle ? FOLDER : null); },
+    base(){ return window.__syncProvider ? (window.__syncBase || "/Recetario") : ["carpeta", "kdrive"].includes(sget().prov) ? "" : sget().path; },
     later(){ if (!this.provider()) return; clearTimeout(this.timer); this.timer = setTimeout(() => { this.timer = null; this.run(); }, 2500); },
     /* Subir ya lo pendiente (al salir de la app, el temporizador de 2,5 s puede no llegar a ejecutarse) */
     flush(){ if (!this.provider() || !(this.dirty || this.timer)) return; clearTimeout(this.timer); this.timer = null; this.run(); },
@@ -930,18 +963,19 @@ window.RECETARIO_SERVICIO = "";
         const c = e && e.code;
         this.setStatus({state: "error", msg:
           c === "perm" ? "La app necesita permiso para volver a usar la carpeta. Pulsa «Dar acceso a la carpeta» en Ajustes."
+          : c === "auth" && sget().prov === "kdrive" ? "La contraseña de la familia no es correcta. Vuelve a conectar en Ajustes."
           : c === "auth" ? "La conexión con Dropbox ha caducado. Vuelve a conectar en Ajustes."
           : c === "bad_file" ? "En la carpeta hay un recetario.json que no es de esta app. Elige otra carpeta."
-          : c === "rate_limited" ? "Dropbox pide esperar un poco. Se reintentará."
+          : c === "rate_limited" ? nube() + " pide esperar un poco. Se reintentará."
           : (e instanceof TypeError || c === "network") ? "Sin conexión. Los cambios quedan en el móvil y se subirán después."
-          : (sget().prov === "carpeta" ? "No se pudo guardar en la carpeta." : "No se pudo sincronizar con Dropbox.") + (e && e.message ? " " + String(e.message).slice(0, 160) : "")});
+          : (sget().prov === "carpeta" ? "No se pudo guardar en la carpeta." : `No se pudo sincronizar con ${nube()}.`) + (e && e.message ? " " + String(e.message).slice(0, 160) : "")});
       } finally { this.busy = false; if (this.again){ this.again = false; this.later(); } }
     }
   };
   window.__sync = {
     connected: () => !!SYNC.provider(),
     status: () => SYNC.status,
-    info: () => { const s = sget(); return {path: s.path || "/Recetario", appKey: s.appKey || "", lastSync: s.lastSync || null, prov: s.prov || null, name: s.name || ""}; },
+    info: () => { const s = sget(); return {path: s.path || "/Recetario", appKey: s.appKey || "", lastSync: s.lastSync || null, prov: s.prov || null, name: s.name || "", url: s.url || ""}; },
     folderSupported: () => typeof window.showDirectoryPicker === "function",
     async pickFolder(){
       let h;
@@ -952,6 +986,10 @@ window.RECETARIO_SERVICIO = "";
     useHandle,
     async grant(){ const ok = await fsPerm(true); if (ok) SYNC.run(); return ok; },
     fixedKey: () => (window.RECETARIO_DROPBOX_KEY || "").trim(),
+    connectKDrive: async (url, clave) => {
+      try { await KDRIVE.connect(url, clave); return null; }
+      catch(e){ return e && e.code === "auth" ? "La contraseña de la familia no es correcta." : e instanceof TypeError ? "No se puede conectar con el servicio. Revisa la dirección y la conexión." : (e && e.message) || "No se pudo conectar."; }
+    },
     connect: (appKey, path) => DBX.connect(String(appKey || "").trim(), path),
     disconnect: async () => { sset({}); if (dirHandle){ dirHandle = null; try { await idbDel("docs", DIRKEY); } catch(e){} } SYNC.setStatus({state: "off"}); },
     runNow: () => SYNC.run(),
@@ -1486,7 +1524,7 @@ function whoHTML(){
       <form id="whoform" class="whoform" novalidate><label class="lbl" for="who-n">Tu nombre</label><input id="who-n" class="inp" placeholder="Javier" autocomplete="given-name" maxlength="30">
         <p class="err" id="who-err" hidden></p>
         <button class="btn primary block" type="submit">Crear mi carpeta y mi menú</button></form>
-      <p class="hint">${ps.length ? "Si ya usas el recetario en otro móvil, elige tu nombre arriba y verás lo mismo." : "¿La familia ya usa el recetario en otro móvil? Conecta antes la misma carpeta de Dropbox en"} ${ps.length ? "" : `<button class="linkbtn" data-act="settings">⚙ Ajustes</button> y aquí saldrán vuestros nombres.`}</p></section>
+      <p class="hint">${ps.length ? "Si ya usas el recetario en otro móvil, elige tu nombre arriba y verás lo mismo." : "¿La familia ya usa el recetario en otro móvil? Conecta antes el mismo Dropbox o kDrive en"} ${ps.length ? "" : `<button class="linkbtn" data-act="settings">⚙ Ajustes</button> y aquí saldrán vuestros nombres.`}</p></section>
   </div>`;
 }
 function statsDe(pid){
@@ -2816,7 +2854,7 @@ function syncLabel(){
   const sy = window.__sync;
   if (!sy || !sy.connected()) return "Las recetas de la familia, juntas y ordenadas";
   const st = sy.status();
-  const donde = sy.info().prov === "carpeta" ? "en la carpeta" : "en Dropbox";
+  const donde = {carpeta: "en la carpeta", kdrive: "en kDrive"}[sy.info().prov] || "en Dropbox";
   if (st.state === "busy") return `Guardando ${donde}…`;
   if (st.state === "error") return "Sin guardar: toca ⚙ para ver por qué";
   const t = st.at || sy.info().lastSync;
@@ -2830,16 +2868,26 @@ function syncPill(){
   const t = st.at || sy.info().lastSync;
   return t ? `Actualizar · ${relTime(t)}` : "Actualizar recetas";
 }
+function kdriveBoxHTML(info){
+  return `<details class="redir"><summary>Guardar en Infomaniak kDrive (Suiza)</summary>
+    <p class="hint">Necesita el servicio de Render con tu kDrive configurado. Tus recetas de este móvil se copian allí. Toda la familia tiene que usar el mismo sitio para compartir.</p>
+    <label class="lbl" for="kd-url">Dirección del servicio</label><input id="kd-url" class="inp" type="url" inputmode="url" autocomplete="off" placeholder="https://….onrender.com" value="${esc(info.url || (/onrender\.com/.test(EXTRACTOR.servicio()) ? EXTRACTOR.servicio() : ""))}">
+    <label class="lbl" for="kd-clave" style="margin-top:8px">Contraseña de la familia</label><input id="kd-clave" class="inp" type="password" autocomplete="off">
+    <p class="small" id="kd-msg" role="status" style="margin:6px 0"></p>
+    <button class="btn primary" data-act="syncKDrive">Conectar con kDrive</button></details>`;
+}
 function syncBoxHTML(){
   const sy = window.__sync, info = sy.info(), st = sy.status(), fixed = sy.fixedKey();
   if (sy.connected() && info.prov === "carpeta") return `<span class="lbl">Guardar en una carpeta del móvil</span>
     <p class="small" style="margin:0">Conectado a la carpeta <b>${esc(info.name)}</b> (archivo recetario.json y subcarpeta fotos).</p>
     <p class="small ${st.state === "error" ? "err" : "muted"}" id="sy-status" style="margin:0">${esc(st.state === "error" ? st.msg : syncLabel())}</p>
     <div class="row-btns">${st.state === "error" && /permiso/.test(st.msg || "") ? `<button class="btn primary" data-act="syncGrant">Dar acceso a la carpeta</button>` : ""}<button class="btn primary" data-act="syncRefresh">Actualizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
-  if (sy.connected()) return `<span class="lbl">Guardar en Dropbox</span>
-    <p class="small" style="margin:0">Conectado. Archivo: <b>${esc(info.path)}/recetario.json</b></p>
+  const kd = info.prov === "kdrive";
+  if (sy.connected()) return `<span class="lbl">Guardar en ${kd ? "kDrive" : "Dropbox"}</span>
+    <p class="small" style="margin:0">Conectado. Archivo: <b>${kd ? "Recetario" : esc(info.path)}/recetario.json</b></p>
     <p class="small ${st.state === "error" ? "err" : "muted"}" id="sy-status" style="margin:0">${esc(st.state === "error" ? st.msg : syncLabel())}</p>
-    <div class="row-btns"><button class="btn primary" data-act="syncRefresh">Actualizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>`;
+    <div class="row-btns"><button class="btn primary" data-act="syncRefresh">Actualizar ahora</button><button class="btn" data-act="syncOff">Desconectar</button></div>
+    ${kd ? "" : kdriveBoxHTML(info)}`;
   return `<span class="lbl">Guardar en Dropbox</span>
     <p class="hint">Las recetas se guardan en el archivo recetario.json dentro de la carpeta que elijas, con las fotos en una subcarpeta. Si compartes esa carpeta en Dropbox con la familia, todos usáis el mismo recetario.</p>
     ${fixed ? "" : `<label class="lbl" for="sy-key">Clave de la app de Dropbox (App key)</label><input id="sy-key" class="inp" autocomplete="off" value="${esc(info.appKey)}">`}
@@ -2852,6 +2900,7 @@ function syncBoxHTML(){
     </details>
     ${st.state === "error" ? `<p class="err" style="margin:0">${esc(st.msg)}</p>` : ""}
     <button class="btn primary" data-act="syncConnect">Conectar con Dropbox</button>
+    ${kdriveBoxHTML(info)}
     <span class="lbl" style="margin-top:12px">O guardar en una carpeta del móvil</span>
     ${sy.folderSupported()
       ? `<p class="hint">Elige una carpeta (por ejemplo, Documentos/Recetario). La app guarda ahí recetario.json y las fotos. Si esa carpeta la sincroniza otra app (Google Drive, OneDrive…), las recetas también estarán en la nube.</p>
@@ -2895,7 +2944,7 @@ function settingsSheet(){
       <button data-act="backup">Compartir el recetario completo<span>Un archivo con todas las recetas, notas y fotos: para la familia o como copia de seguridad</span></button>
       <button data-act="import">Importar o fusionar<span>Recetas sueltas o el recetario completo de otra persona</span></button>
     </div>
-    <p class="hint">La clave de la IA se guarda solo en este móvil. Si no conectas Dropbox, las recetas también; en ese caso haz de vez en cuando una copia con «Compartir el recetario completo».</p>`,
+    <p class="hint">La clave de la IA se guarda solo en este móvil. Si no conectas Dropbox, kDrive o una carpeta, las recetas también; en ese caso haz de vez en cuando una copia con «Compartir el recetario completo».</p>`,
   sh => {
     const prov = $("#st-prov", sh); prov.value = c.prov || "";
     const help = {
@@ -3000,14 +3049,23 @@ const EXTRA_ACT = {
     if (!key){ toast("Falta la clave de la app de Dropbox"); return; }
     window.__sync.connect(key, path);
   },
+  async syncKDrive(){
+    const b = document.querySelector('[data-act="syncKDrive"]'), m = $("#kd-msg"), clave = $("#kd-clave").value.trim();
+    if (!$("#kd-url").value.trim() || !clave){ m.className = "small err"; m.textContent = "Escribe la dirección y la contraseña."; return; }
+    b.disabled = true; m.className = "small muted"; m.textContent = "Conectando… Si el servicio estaba dormido, puede tardar un minuto.";
+    const err = await window.__sync.connectKDrive($("#kd-url").value, clave);
+    if (err){ b.disabled = false; m.className = "small err"; m.textContent = err; return; }
+    if (document.activeElement) document.activeElement.blur();
+    const c = $("#sy-box"); if (c) c.innerHTML = syncBoxHTML(); toast("Conectado a kDrive");
+  },
   syncNow(){ window.__sync.runNow(); toast("Guardando…"); },
   async syncFolder(){
     try { const ok = await window.__sync.pickFolder(); if (ok){ toast("Carpeta conectada"); const b = $("#sy-box"); if (b) b.innerHTML = syncBoxHTML(); } }
     catch(e){ toast("No se pudo usar esa carpeta. Prueba con otra, por ejemplo dentro de Documentos."); }
   },
   async syncRefresh(){
-    const sy = window.__sync; if (!sy || !sy.connected()){ toast("Primero conecta una carpeta o Dropbox en ⚙ Ajustes"); return; }
-    toast(sy.info().prov === "carpeta" ? "Actualizando desde la carpeta…" : "Actualizando desde Dropbox…");
+    const sy = window.__sync; if (!sy || !sy.connected()){ toast("Primero conecta una carpeta, kDrive o Dropbox en ⚙ Ajustes"); return; }
+    toast({carpeta: "Actualizando desde la carpeta…", kdrive: "Actualizando desde kDrive…"}[sy.info().prov] || "Actualizando desde Dropbox…");
     const r = await sy.refresh();
     if (!r.ok){ toast(r.msg || "No se pudo actualizar"); return; }
     const partes = [];

@@ -1,0 +1,6 @@
+{
+  "name": "recetario-servicio",
+  "private": true,
+  "scripts": {"start": "node render.js"},
+  "engines": {"node": ">=18"}
+}

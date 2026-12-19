@@ -60,6 +60,20 @@ Sin Dropbox: en ⚙ Ajustes → **Elegir carpeta**, elige o crea una carpeta (po
 - Android a veces pide confirmar de nuevo el permiso al abrir la app: en ⚙ Ajustes aparecerá **Dar acceso a la carpeta**.
 - En iPhone no es posible: Safari no deja a ninguna web usar carpetas del móvil. En iPhone, usa Dropbox.
 
+## 2 ter. O guardar en Infomaniak kDrive (Suiza)
+
+En vez de Dropbox. La app habla con tu servicio de Render (`servicio/render.js`, ver `INSTALAR-EXTRACTOR.md`) y este guarda `recetario.json` y las fotos en la carpeta **Recetario** de la parte privada de tu kDrive. Cada móvil solo necesita la dirección del servicio y una contraseña de la familia.
+
+1. **En Infomaniak** (https://manager.infomaniak.com → Desarrollador → Tokens API) crea un **token** con el permiso **drive**. Es una clave secreta: no la subas a GitHub ni la mandes a nadie.
+2. Abre tu kDrive en el navegador y copia la dirección de la página: dentro va su número (`…/drive/123456/…`).
+3. **En Render**, en tu servicio → **Environment**, añade:
+   - `KDRIVE_TOKEN`: el token.
+   - `KDRIVE_ID`: el número, o la dirección entera que has copiado.
+   - `FAMILIA`: una contraseña inventada, de 10 letras o más.
+4. **En cada móvil**: ⚙ Ajustes → **Guardar en Infomaniak kDrive** → dirección del servicio y contraseña → **Conectar con kDrive**.
+
+Las recetas que ya tiene el móvil se copian a kDrive al conectar. Toda la familia tiene que cambiar: quien siga en Dropbox no verá lo nuevo. Los archivos de Dropbox no se borran.
+
 ## 3. Instalarla en el móvil
 
 - **Android (Chrome):** abre en Chrome la dirección `https://TU-USUARIO.github.io/recetario/` → menú ⋮ → **Añadir a pantalla de inicio** → elige **Instalar** (no «Crear acceso directo»). En algunas versiones aparece directamente **Instalar aplicación**, o un aviso abajo para instalarla. Una vez instalada, desde Instagram, TikTok o Chrome podrás pulsar **Compartir → Recetario**.

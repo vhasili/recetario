@@ -128,6 +128,12 @@ El servicio se instala una sola vez para toda la familia. Los pasos están en `I
   - en **Fotos del plato**, cada foto tiene las flechas **‹ ›** para moverla a la izquierda o a la derecha. La primera es la **portada**: para cambiarla, lleva la foto que quieras al principio. La **×** quita la foto. El orden se guarda al pulsar Guardar;
   - cada ingrediente, subtítulo y paso tiene sus botones **↑ ↓** para cambiarlo de sitio, **+** para añadir otro justo debajo y **×** para quitarlo;
   - un ingrediente se pasa de un grupo a otro moviéndolo por encima o por debajo de su subtítulo.
+- **Recuperar recetas borradas o cambiadas sin querer:**
+  - **Papelera** (menú ⋯ de la lista de recetas): salen las recetas y versiones borradas, con la fecha y quién las borró. **Ver** las enseña y **Recuperar** las devuelve, con sus notas, sus fotos y las versiones de cada persona;
+  - **Versiones anteriores** (menú ⋯ de una receta): cómo era antes de cada cambio y qué cambió. Al recuperar una, la actual también se guarda, así que se puede volver atrás;
+  - se guardan **6 meses** y luego se eliminan solas. En la Papelera se puede elegir 3 meses, 6 meses o 1 año, y vale para toda la familia. Como mucho se guardan 30 versiones anteriores de cada receta;
+  - las copias van dentro del mismo `recetario.json` (kDrive, Dropbox o carpeta). Solo se guarda lo que pase **desde que se instala esta versión** de la app. Si se borrara el propio archivo, se irían con él: para eso, haz de vez en cuando **Compartir el recetario completo**;
+  - al caducar una copia, sus fotos se quitan del móvil, pero los archivos de la carpeta `fotos` de la nube no se borran.
 
 ## Actualizar la app
 

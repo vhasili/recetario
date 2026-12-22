@@ -197,6 +197,12 @@ a{color:var(--cobalt)}
 .menu button span{font-weight:400;font-size:.86rem;color:var(--ink-2)}
 .menu button:last-child{border-bottom:0}
 .hint{font-size:.86rem;color:var(--ink-2);margin:0}
+.copia{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.copia:last-child{border-bottom:0}
+.copia b{display:block;overflow-wrap:anywhere}
+.copia span{font-size:.86rem;color:var(--ink-2)}
+.copia .row-btns .btn{flex:1}
+.copia-l{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
 pre.prompt{white-space:pre-wrap;background:var(--surface-2);border-radius:10px;padding:12px;font-size:.8rem;max-height:40dvh;overflow:auto;margin:0;overflow-wrap:anywhere}
 .status{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--cobalt-soft);color:var(--cobalt);font-weight:700}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:sp 0.8s linear infinite;flex:none}
@@ -557,8 +563,49 @@ window.RECETARIO_SERVICIO = "";
   }
   const TOMB = "__meta/tomb";
   let tomb = {};
+  /* ---- Copias de lo anterior: cada vez que cambia o se borra una receta (o la versión de alguien) se guarda
+     cómo era en historial/…, dentro del mismo recetario. Caducan solas a los meses elegidos. ---- */
+  const CON_COPIA = /^(recetas|versiones)\//, MAX_COPIAS = 30, MES = 30.44 * 864e5;
+  const CAMPOS = ["titulo", "descripcion", "categoria", "dificultad", "raciones", "etiquetas", "tiempos", "ingredientes", "pasos", "notas", "nuestraVersion", "cocina", "utensilios", "fuente", "fotos", "cambios"];
+  /* Comparable: sin vacíos y con las claves en orden, para que guardar sin tocar nada no cuente como cambio */
+  const limpio = v => Array.isArray(v) ? v.map(limpio) : v && typeof v === "object"
+    ? Object.keys(v).sort().reduce((o, k) => { const x = limpio(v[k]); if (x != null && x !== "" && !(Array.isArray(x) && !x.length) && !(typeof x === "object" && !Array.isArray(x) && !Object.keys(x).length)) o[k] = x; return o; }, {})
+    : v === undefined ? null : v;
+  const huella = d => JSON.stringify(limpio(Object.fromEntries(CAMPOS.map(k => [k, d[k]]))));
+  const mesesDe = d => d && [3, 6, 12].includes(d.meses) ? d.meses : 6;
+  const caducada = (h, meses) => (h.en || 0) < Date.now() - meses * MES;
+  const copiaDe = (path, d) => `historial/${path[0]}-${path.split("/")[1]}-${d._mod || 1}`;
+  const nuevaCopia = (path, d, en, borrada, quien) => ({ruta: path, en, borrada: !!borrada, quien: quien || null, doc: clone(d), _mod: Date.now()});
+  function fotosEnUso(){
+    const s = new Set();
+    for (const d0 of docs.values()){ const d = d0 && d0.ruta && d0.doc ? d0.doc : d0; if (!d) continue; (Array.isArray(d.fotos) ? d.fotos : []).forEach(id => s.add(id)); (Array.isArray(d.pasos) ? d.pasos : []).forEach(x => x && x.foto && s.add(x.foto)); }
+    return s;
+  }
+  /* Al irse una copia, se van del móvil las fotos que ya no usa nadie */
+  async function soltarFotos(h){
+    const d = h && h.doc; if (!d) return;
+    const uso = fotosEnUso(), ids = [...(d.fotos || []), ...(d.pasos || []).map(x => x && x.foto)].filter(id => id && !uso.has(id));
+    for (const id of ids) await ASSETS.delete(id);
+  }
+  async function guardarCopia(path, data, now){
+    const cur = docs.get(path);
+    if (!CON_COPIA.test(path) || !cur || (data && huella(cur) === huella(data))) return;
+    const hp = copiaDe(path, cur), h = nuevaCopia(path, cur, now, !data, window.__nombre());
+    docs.set(hp, h); await idbPut("docs", hp, h);
+    const de = [...docs].filter(([, d]) => d && d.ruta === path && d.doc).sort((a, b) => b[1].en - a[1].en);
+    for (const [k, d] of de.slice(MAX_COPIAS)){ docs.delete(k); tomb[k] = now; await idbDel("docs", k); await soltarFotos(d); }
+    if (de.length > MAX_COPIAS) await idbPut("docs", TOMB, tomb);
+    notify(hp);
+  }
+  /* Sin nube no hay sincronización que limpie: se hace al abrir la app y al cambiar el plazo */
+  async function caducar(){
+    const m = mesesDe(docs.get("ajustes/papelera")), now = Date.now(); let n = 0;
+    for (const [k, d] of [...docs]) if (k.startsWith("historial/") && caducada(d, m)){ docs.delete(k); tomb[k] = now; await idbDel("docs", k); await soltarFotos(d); n++; }
+    if (n){ await idbPut("docs", TOMB, tomb); notify("historial/x"); }
+  }
   async function write(path, data){
     const now = Date.now();
+    await guardarCopia(path, data, now);
     if (data === null){ docs.delete(path); tomb[path] = now; notify(path); await idbDel("docs", path); await idbPut("docs", TOMB, tomb); }
     else {
       data._mod = now; docs.set(path, data); notify(path); await idbPut("docs", path, data);
@@ -596,7 +643,7 @@ window.RECETARIO_SERVICIO = "";
   const ASSETS = {
     async upload(blob){ const id = rid(32); await idbPut("blobs", id, blob); urls.set(id, URL.createObjectURL(blob)); return {id, url: urls.get(id), sizeBytes: blob.size, contentType: blob.type}; },
     async putWithId(id, blob){ if (urls.has(id)) return; await idbPut("blobs", id, blob); urls.set(id, URL.createObjectURL(blob)); },
-    async delete(id){ await idbDel("blobs", id); const u = urls.get(id); if (u) URL.revokeObjectURL(u); urls.delete(id); return {deleted: true}; },
+    async delete(id){ if (fotosEnUso().has(id)) return {deleted: false}; await idbDel("blobs", id); const u = urls.get(id); if (u) URL.revokeObjectURL(u); urls.delete(id); return {deleted: true}; },
     async list(){ return {assets: [...urls.keys()].map(id => ({id, url: urls.get(id)})), usage: {}}; }
   };
   window.__assets = ASSETS;
@@ -872,10 +919,22 @@ window.RECETARIO_SERVICIO = "";
     const out = {formato: "recetario-sync-v1", actualizado: new Date().toISOString(), docs: {}, tomb: {}};
     const paths = new Set([...docs.keys(), ...Object.keys(RD), ...Object.keys(tomb), ...Object.keys(RT)]);
     let changedRemote = false, tombDirty = false, changedLocal = false;
+    /* El plazo, el más reciente de los dos lados: un móvil atrasado no debe borrar copias antes de tiempo */
+    const AJ = "ajustes/papelera", la = docs.get(AJ), ra = RD[AJ], meses = mesesDe((la && la._mod || 0) >= (ra && ra._mod || 0) ? la : ra);
+    const copias = new Map(), sueltas = [];
+    for (const [k, d] of [...Object.entries(RD), ...docs]) if (k.startsWith("historial/") && d && d.ruta && d.doc){ if (!copias.has(d.ruta)) copias.set(d.ruta, []); copias.get(d.ruta).push(d); }
+    /* Lo que va a perderse al juntar (dos cambios a la vez, o un móvil con la app antigua) también deja copia */
+    const salvar = async (p, d, en, borrada) => {
+      if (!CON_COPIA.test(p) || !d || typeof d !== "object") return;
+      const hp = copiaDe(p, d), f = huella(d), ya = copias.get(p) || [];
+      if (docs.has(hp) || tomb[hp] || RT[hp] || caducada({en}, meses) || ya.some(h => (!borrada || h.borrada) && huella(h.doc) === f)) return;
+      const h = nuevaCopia(p, d, en, borrada); copias.set(p, [...ya, h]);
+      docs.set(hp, h); await idbPut("docs", hp, h); paths.add(hp); changedLocal = true;
+    };
     for (const p of paths){
       if (p.startsWith("__meta/") || !/^[A-Za-z0-9_\-.~:@+]+(\/[A-Za-z0-9_\-.~:@+]+)+$/.test(p)) continue;
       const l = docs.get(p), r = RD[p] && typeof RD[p] === "object" ? RD[p] : null;
-      const t = Math.max(tomb[p] || 0, RT[p] || 0);
+      let t = Math.max(tomb[p] || 0, RT[p] || 0);
       const lm = l ? (l._mod || 1) : 0, rm = r ? (r._mod || 1) : 0;
       let win = lm >= rm ? l : r;
       const wm = Math.max(lm, rm);
@@ -884,9 +943,14 @@ window.RECETARIO_SERVICIO = "";
         const v = {...(lose.valoraciones || {}), ...(win.valoraciones || {})};
         if (JSON.stringify(v) !== JSON.stringify(win.valoraciones || {})) win = {...win, valoraciones: v};
       }
+      if (p.startsWith("historial/") && win && !(t >= wm) && caducada(win, meses)) t = now;
+      if (CON_COPIA.test(p)){
+        if (t && t >= wm) await salvar(p, win, t, true);
+        else if (l && r && lm !== rm && huella(l) !== huella(r)) await salvar(p, win._mod === lm ? r : l, wm, false);
+      }
       if (t && t >= wm){
         if (t > cutoff) out.tomb[p] = t;
-        if (l){ docs.delete(p); await idbDel("docs", p); changedLocal = true; }
+        if (l){ docs.delete(p); await idbDel("docs", p); changedLocal = true; if (p.startsWith("historial/")) sueltas.push(l); }
         if (tomb[p] !== t){ tomb[p] = t; tombDirty = true; }
       } else if (win){
         out.docs[p] = win;
@@ -896,19 +960,24 @@ window.RECETARIO_SERVICIO = "";
     }
     for (const p of Object.keys(tomb)) if (tomb[p] < cutoff){ delete tomb[p]; tombDirty = true; }
     if (tombDirty) await idbPut("docs", TOMB, tomb);
+    for (const h of sueltas) await soltarFotos(h);
     if (changedLocal) notifyAll();
     return {out, changedRemote};
   }
   async function syncBlobs(P, base){
     const up = new Set(sget().subidas || []);
-    const refs = new Set();
-    for (const [p, d] of docs) if ((p.startsWith("recetas/") || p.startsWith("versiones/")) && d){ (d.fotos || []).forEach(id => refs.add(id)); (d.pasos || []).forEach(x => x && x.foto && refs.add(x.foto)); }
+    const refs = new Set(), viejas = new Set();
+    for (const [p, d0] of docs){
+      const h = p.startsWith("historial/"), d = h ? d0 && d0.doc : d0;
+      if ((h || CON_COPIA.test(p)) && d){ const s = h ? viejas : refs; (d.fotos || []).forEach(id => s.add(id)); (d.pasos || []).forEach(x => x && x.foto && s.add(x.foto)); }
+    }
     let got = false;
     for (const id of refs){
       if (urls.has(id) || !/^[a-z0-9]{8,64}$/i.test(id)) continue;
       try { const r = await P.download(`${base}/fotos/${id}.jpg`); if (r){ await idbPut("blobs", id, r.blob); urls.set(id, URL.createObjectURL(r.blob)); up.add(id); got = true; } } catch(e){ if (e && e.code === "auth") throw e; }
     }
-    for (const id of refs){
+    /* Las fotos de las copias se suben, pero solo se bajan si se recupera la receta */
+    for (const id of new Set([...refs, ...viejas])){
       if (!urls.has(id) || up.has(id)) continue;
       const b = await (await fetch(urls.get(id))).blob();
       try { await P.upload(`${base}/fotos/${id}.jpg`, b, null); } catch(e){ if (!(e && e.code === "conflict")) throw e; }
@@ -1018,7 +1087,9 @@ window.RECETARIO_SERVICIO = "";
     } catch(e){ console.error("No se pudo abrir el almacenamiento", e); }
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
   })();
-  ready.then(async () => { try { await DBX.finish(); } catch(e){} if (SYNC.provider()) SYNC.run(); });
+  ready.then(async () => { try { await DBX.finish(); } catch(e){} if (SYNC.provider()) SYNC.run(); else await caducar(); });
+  window.__copias = {campos: CAMPOS, huella, meses: () => mesesDe(docs.get("ajustes/papelera")), caducada: (h, m) => caducada(h, m),
+    async ponMeses(m){ await ready; await write("ajustes/papelera", {meses: m}); if (!SYNC.provider()) await caducar(); }};
 
   window.claude = {use: async name => {
     await ready;
@@ -1132,7 +1203,7 @@ function savePrefs(){ try { localStorage.setItem("recetario-prefs", JSON.stringi
    personas/<id>          {nombre, favoritas:{receta:true}, etiquetas:{receta:[...]}}
    versiones/<receta>__<id> {receta, autor, cambios, raciones, tiempos, ingredientes, pasos}
    menus/<id>             el menú semanal de esa persona (menus/actual = el menú común de antes) */
-Object.assign(S, {me: null, personas: {}, versiones: [], menus: {}, menuOwner: null, personId: null, personSec: "fav", verSel: {}});
+Object.assign(S, {me: null, historial: [], personas: {}, versiones: [], menus: {}, menuOwner: null, personId: null, personSec: "fav", verSel: {}});
 try { S.me = localStorage.getItem("recetario-persona") || null; S.menuOwner = localStorage.getItem("recetario-menu-de") || null; } catch(e){}
 if (!S.me){ const n0 = (window.__nombre && window.__nombre()) || ""; if (n0 && personaId(n0)) S.me = personaId(n0); }
 try { S.verSel = JSON.parse(localStorage.getItem("recetario-versel") || "{}") || {}; } catch(e){ S.verSel = {}; }
@@ -1749,6 +1820,7 @@ function mainMenu(){
     <button data-act="openMenu">Menú semanal<span>Reparte las recetas en la semana, con batch cooking y lista de la compra</span></button>
     ${S.canWrite ? `<button data-act="classify">Clasificar por cocina y aparatos<span>Rellena estos datos en las recetas que aún no los tienen</span></button>` : ""}
     ${S.canWrite ? `<button data-act="import">Importar recetas<span>Recetas sueltas, el recetario completo de otra persona o la respuesta de otra IA</span></button>` : ""}
+    <button data-act="papelera">Papelera<span>${(n => n ? `${plural(n, "borrada", "borradas")} que aún puedes recuperar` : "Recupera recetas borradas")(papelera().length)}</span></button>
     <button data-act="backup">Compartir el recetario completo<span>Todas las recetas, notas y fotos en un archivo para la familia</span></button>
     <button data-act="settings">Ajustes<span>Tu nombre y la IA para ordenar recetas</span></button>
     <button data-act="promptIA">Prompt para otras IAs<span>Para que tus amigos conviertan recetas con ChatGPT, Gemini…</span></button>
@@ -1764,8 +1836,77 @@ function recipeMenu(){
     <button data-act="exportOne" data-fmt="json">Exportar como JSON</button>
     <button data-act="copyRecipe">Copiar como texto<span>Para pegarla en un mensaje</span></button>
     ${S.canWrite && r.estado === "probada" ? `<button data-act="untry">Volver a "Por probar"</button>` : ""}
+    <button data-act="copias">Versiones anteriores<span>${(n => n ? `${plural(n, "guardada", "guardadas")}: mira cómo era antes y recupérala` : "Aún no hay cambios guardados")(copiasDe(rutaActual()).length)}</span></button>
     ${S.canWrite ? `<button data-act="delete" style="color:var(--danger)">Eliminar receta</button>` : ""}
   </div>`);
+}
+/* ---------- Papelera y versiones anteriores ---------- */
+const CAMPO_TXT = {titulo: "el título", descripcion: "la descripción", categoria: "la categoría", dificultad: "la dificultad", raciones: "las raciones", etiquetas: "las etiquetas", tiempos: "los tiempos", ingredientes: "los ingredientes", pasos: "los pasos", notas: "las notas", nuestraVersion: "«nuestra versión»", cocina: "la cocina", utensilios: "los aparatos", fuente: "la fuente", fotos: "las fotos", cambios: "el resumen de cambios"};
+const plazoTxt = () => { const m = window.__copias.meses(); return m === 12 ? "1 año" : `${m} meses`; };
+function cuando(ms){ const d = new Date(ms); return d.toLocaleDateString("es-ES", {day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? {year: "numeric"} : {})}) + ", " + d.toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}); }
+const docVivo = ruta => { const [c, id] = ruta.split("/"); return (c === "recetas" ? S.recetas : S.versiones).find(x => x.id === id) || null; };
+const copiasDe = ruta => S.historial.filter(h => h.ruta === ruta).sort((a, b) => b.en - a.en);
+/* La última copia de cada cosa borrada que no haya vuelto */
+function papelera(){
+  const m = new Map();
+  for (const h of S.historial) if (h.borrada && !docVivo(h.ruta) && !(m.get(h.ruta)?.en >= h.en)) m.set(h.ruta, h);
+  /* La versión de alguien solo sale suelta si su receta sigue aquí: si no, vuelve con la receta */
+  return [...m.values()].filter(h => h.ruta.startsWith("recetas/") || getR(h.doc.receta)).sort((a, b) => b.en - a.en);
+}
+function queCambio(a, b){
+  if (!b) return [];
+  return window.__copias.campos.filter(k => window.__copias.huella({[k]: a[k]}) !== window.__copias.huella({[k]: b[k]})).map(k => CAMPO_TXT[k]);
+}
+const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+const nombreCopia = h => h.ruta.startsWith("versiones/") ? `Versión de ${h.doc.autorNombre || personaNombre(h.doc.autor)} de ${getR(h.doc.receta)?.titulo || "una receta"}` : h.doc.titulo || "Receta sin título";
+/* Receta u versión que se está viendo ahora */
+function rutaActual(){ const r = getR(S.currentId); if (!r) return null; const v = selVersion(r); return v ? "versiones/" + v.id : "recetas/" + r.id; }
+function papeleraSheet(){
+  const l = papelera(), m = window.__copias.meses();
+  openSheet(`<h2>Papelera</h2>
+    <p class="hint">Lo que se borra se guarda aquí ${plazoTxt()} y después se elimina solo. Para volver a una versión anterior de una receta que sigue en el recetario, ábrela y pulsa <b>⋯ → Versiones anteriores</b>.</p>
+    ${l.length ? `<div class="copias">${l.map(h => `<div class="copia"><div><b>${esc(nombreCopia(h))}</b><span>Borrada el ${esc(cuando(h.en))}${h.quien ? ` por ${esc(h.quien)}` : ""}</span></div><div class="row-btns"><button class="btn" data-act="verCopia" data-id="${esc(h.id)}">Ver</button>${S.canWrite ? `<button class="btn primary" data-act="recuperar" data-id="${esc(h.id)}">Recuperar</button>` : ""}</div></div>`).join("")}</div>` : `<p class="muted">La papelera está vacía.</p>`}
+    ${S.canWrite ? `<div class="field"><label class="lbl" for="pap-meses">Guardar lo borrado y las versiones anteriores durante</label><select id="pap-meses" class="inp">${[[3, "3 meses"], [6, "6 meses"], [12, "1 año"]].map(([v, t]) => `<option value="${v}"${v === m ? " selected" : ""}>${t}</option>`).join("")}</select><p class="hint">Vale para toda la familia.</p></div>` : ""}`, sh => {
+    const s = $("#pap-meses", sh); if (!s) return;
+    s.onchange = () => {
+      const n = +s.value, pierde = S.historial.filter(h => window.__copias.caducada(h, n)).length;
+      const pon = async () => { try { await window.__copias.ponMeses(n); papeleraSheet(); toast("Plazo guardado"); } catch(e){ papeleraSheet(); toast(dbErr(e)); } };
+      if (!pierde) return pon();
+      confirmSheet("¿Acortar el plazo?", `${pierde === 1 ? "Hay 1 copia más antigua que ese plazo y se borrará" : `Hay ${pierde} copias más antiguas que ese plazo y se borrarán`} para siempre.`, "Acortar y borrar", pon, true);
+    };
+  });
+}
+function copiasSheet(){
+  const ruta = rutaActual(); if (!ruta) return;
+  const l = copiasDe(ruta), ahora = docVivo(ruta), mia = ruta.startsWith("recetas/") || (ahora && ahora.autor === S.me);
+  openSheet(`<h2>Versiones anteriores</h2>
+    <p class="hint">${ruta.startsWith("recetas/") ? `Así era «${esc(ahora.titulo)}» antes de cada cambio.` : `Así era la versión de ${esc(personaNombre(ahora.autor))} antes de cada cambio.`} Se guardan ${plazoTxt()}. Al recuperar una, la de ahora también queda guardada aquí.</p>
+    ${l.length ? `<div class="copias">${l.map((h, i) => {
+      const q = queCambio(h.doc, i ? l[i - 1].doc : ahora);
+      return `<div class="copia"><div><b>Antes del ${esc(cuando(h.en))}</b><span>${h.borrada ? "Se borró y se recuperó" : q.length ? `Después cambió: ${esc(lista(q))}` : "Igual que la siguiente"}${h.quien ? ` · ${esc(h.quien)}` : ""}</span></div><div class="row-btns"><button class="btn" data-act="verCopia" data-id="${esc(h.id)}">Ver</button>${S.canWrite && mia ? `<button class="btn primary" data-act="recuperar" data-id="${esc(h.id)}">Recuperar</button>` : ""}</div></div>`; }).join("")}</div>` : `<p class="muted">Todavía no hay ninguna. Cuando alguien cambie esta receta, aquí saldrá cómo era antes.</p>`}`);
+}
+function verCopiaSheet(h){
+  const d = h.doc, foto = (d.fotos || []).find(id => window.__hasBlob(id)), vivo = docVivo(h.ruta);
+  const puede = S.canWrite && (!vivo || h.ruta.startsWith("recetas/") || vivo.autor === S.me);
+  openSheet(`<h2>${esc(nombreCopia(h))}</h2>
+    <p class="hint">${h.borrada ? "Borrada" : "Así era antes"} el ${esc(cuando(h.en))}.${d.raciones ? ` Para ${fmtQty(d.raciones)} raciones.` : ""}</p>
+    ${puede ? `<button class="btn primary block" data-act="recuperar" data-id="${esc(h.id)}">Recuperar</button>` : ""}
+    ${foto ? `<img class="stepimg" src="${blobUrl(foto)}" alt="">` : ""}
+    ${d.descripcion ? `<p style="margin:0">${esc(d.descripcion)}</p>` : ""}
+    <h3>Ingredientes</h3><ul class="copia-l">${(d.ingredientes || []).map(i => { const {qty, name} = ingLine(i, 1); return `<li>${qty ? `<b>${esc(qty)}</b> ` : ""}${esc(name)}</li>`; }).join("") || "<li>Sin ingredientes</li>"}</ul>
+    <h3>Pasos</h3><ol class="copia-l">${(d.pasos || []).map(p => `<li>${esc(p.texto)}</li>`).join("") || "<li>Sin pasos</li>"}</ol>
+    ${d.notas ? `<h3>Notas</h3><p style="margin:0;white-space:pre-wrap">${esc(d.notas)}</p>` : ""}`);
+}
+async function recuperarCopia(h){
+  const {_mod, ...d} = h.doc, cur = docVivo(h.ruta), now = new Date().toISOString(), poner = (ruta, x) => S.db.doc(ruta).set(JSON.parse(JSON.stringify({...x, id: undefined, _mod: undefined, actualizadaEn: now})));
+  if (cur){
+    /* Solo vuelve el contenido: las notas de cada uno, si está probada, etc. se quedan como están */
+    const x = {...cur}; for (const k of window.__copias.campos){ if (d[k] === undefined) delete x[k]; else x[k] = d[k]; }
+    await poner(h.ruta, x); return;
+  }
+  await poner(h.ruta, d);
+  /* Con la receta vuelven las versiones de cada persona que se borraron a la vez */
+  if (h.ruta.startsWith("recetas/")) for (const v of S.historial.filter(x => x.borrada && x.ruta.startsWith("versiones/") && x.doc.receta === h.ruta.split("/")[1] && x.en >= h.en && x.en - h.en < 60000 && !docVivo(x.ruta))){ const {_mod: _m, ...vd} = v.doc; await poner(v.ruta, vd); }
 }
 function promptSheet(){
   openSheet(`<h2>Prompt para otras IAs</h2>
@@ -3041,6 +3182,16 @@ function handleShareTarget(){
   } catch(e){}
 }
 const EXTRA_ACT = {
+  papelera(){ papeleraSheet(); },
+  copias(){ copiasSheet(); },
+  verCopia(b){ const h = S.historial.find(x => x.id === b.dataset.id); if (h) verCopiaSheet(h); },
+  async recuperar(b){
+    const h = S.historial.find(x => x.id === b.dataset.id); if (!h) return;
+    b.disabled = true;
+    const [c, id] = h.ruta.split("/"), rid = c === "recetas" ? id : h.doc.receta;
+    try { await recuperarCopia(h); delete S.servings[rid]; S.checked = {}; closeSheet(); toast(c === "recetas" ? "Receta recuperada" : "Versión recuperada"); go("detail", rid); }
+    catch(e){ b.disabled = false; toast(dbErr(e)); }
+  },
   settings(){ closeSheet(); settingsSheet(); },
   backup(){ exportBackup(); },
   syncConnect(){
@@ -3109,7 +3260,7 @@ const ACT = {
   editVer(){ const r = getR(S.currentId), v = r && versionsOf(r.id).find(x => x.autor === S.me); if (v) openVersionEditor(r, v); },
   delVer(){
     const r = getR(S.currentId), v = r && versionsOf(r.id).find(x => x.autor === S.me); if (!v) return;
-    confirmSheet("¿Borrar tu versión?", `Se borra tu versión de "${r.titulo}". La receta original y las versiones de los demás no cambian.`, "Borrar", async () => {
+    confirmSheet("¿Borrar tu versión?", `Se borra tu versión de "${r.titulo}". La receta original y las versiones de los demás no cambian. Podrás recuperarla desde la Papelera durante ${plazoTxt()}.`, "Borrar", async () => {
       try { await S.db.doc("versiones/" + v.id).delete(); S.verSel[selKey(r.id)] = "orig"; saveVerSel(); delete S.servings[r.id]; closeSheet(); toast("Versión borrada"); } catch(e){ closeSheet(); toast(dbErr(e)); }
     }, true);
   },
@@ -3166,9 +3317,9 @@ const ACT = {
   delete(){
     const r = getR(S.currentId); if (!r) return;
     closeSheet();
-    confirmSheet("¿Eliminar esta receta?", `"${r.titulo}" se borrará para toda la familia, con sus fotos. No se puede deshacer.`, "Eliminar", async () => {
+    confirmSheet("¿Eliminar esta receta?", `"${r.titulo}" se borrará para toda la familia. Podréis recuperarla desde la Papelera durante ${plazoTxt()}.`, "Eliminar", async () => {
       try { await S.db.doc("recetas/"+r.id).delete(); for (const v of versionsOf(r.id)) { try { await S.db.doc("versiones/" + v.id).delete(); } catch(e){} } if (S.assets) for (const a of (r.fotos||[])) { try { await S.assets.delete(a); } catch(e){} }
-        closeSheet(); toast("Receta eliminada"); go("list"); } catch(e){ closeSheet(); toast(dbErr(e)); }
+        closeSheet(); toast("Receta eliminada. Está en la Papelera"); go("list"); } catch(e){ closeSheet(); toast(dbErr(e)); }
     }, true);
   },
   copyRecipe(){ const r = getR(S.currentId); if (r) { copyText(recipeText(r)); closeSheet(); } },
@@ -3291,6 +3442,7 @@ render();
     if (S.me && !S.personas[S.me] && S.loaded && !S._ensured){ S._ensured = true; ensurePersona().catch(() => {}); }
     if (S.view === "list") updateList(); else if (S.view !== "edit") render();
   });
+  db.collection("historial").onSnapshot(snap => { S.historial = snap.docs.map(d => ({...d.data(), id: d.id})).filter(h => h.ruta && h.doc); });
   db.collection("versiones").onSnapshot(snap => {
     S.versiones = snap.docs.map(d => ({...d.data(), id: d.id}));
     if (S.view === "list") updateList(); else if (S.view !== "edit") render();

@@ -683,12 +683,13 @@ window.RECETARIO_SERVICIO = "";
     if (status === 404) return {code: "bad_model", message: msg};
     if (status === 429) return {code: "rate_limited", message: msg};
     if (status === 400 && /api key|api_key|credential/i.test(msg || "")) return {code: "bad_key", message: msg};
+    if ([500, 502, 503, 504, 529].includes(status)) return {code: "saturada", message: msg};
     return {code: "upstream_error", message: msg || ("HTTP " + status)};
   }
-  async function ask(prompt, images, signal, partes){
+  async function pedir(prompt, images, signal, partes, otro){
     const c = window.__aiCfg();
     if (!c.prov || !c.key) throw {code: "not_granted"};
-    const model = (c.model || "").trim() || DEF_MODEL[c.prov];
+    const model = otro || (c.model || "").trim() || DEF_MODEL[c.prov];
     const imgs = [];
     for (const b of (images ? Array.from(images) : [])) imgs.push(await toJPEG(b));
     const P = partes || [...imgs.map(d => ({jpg: d})), {text: prompt}];
@@ -725,6 +726,29 @@ window.RECETARIO_SERVICIO = "";
       throw {code: "network", message: String(e && e.message || e)};
     }
   }
+  /* Si la IA está saturada se insiste sola: [segundos de espera, usar el modelo de reserva (solo Gemini)] */
+  const INTENTOS = [[0, 0], [5, 0], [3, 1], [15, 0], [15, 1], [25, 0]];
+  const RESERVA = "gemini-flash-lite-latest";
+  const esperar = (s, signal) => new Promise((ok, no) => {
+    const fin = () => { clearTimeout(t); no({code: "cancelled"}); };
+    const t = setTimeout(() => { signal && signal.removeEventListener("abort", fin); ok(); }, s * 1000);
+    if (signal){ if (signal.aborted) fin(); else signal.addEventListener("abort", fin, {once: true}); }
+  });
+  async function ask(prompt, images, signal, partes, aviso){
+    let error, sinReserva = window.__aiCfg().prov !== "gemini";
+    for (const [n, [s, reserva]] of INTENTOS.entries()){
+      if (reserva && sinReserva) continue;
+      if (n){ if (aviso) aviso(); await esperar(s, signal); }
+      try { return await pedir(prompt, images, signal, partes, reserva ? RESERVA : ""); }
+      catch(e){
+        if (e.code === "cancelled") throw e;
+        if (e.code === "saturada") error = e;
+        else if (reserva) sinReserva = true; // la reserva no sirve con esta clave: seguir solo con el modelo normal
+        else throw e;
+      }
+    }
+    throw error;
+  }
   /* Lo que se dice en el vídeo, con sus segundos (solo ChatGPT: Gemini escucha el audio él mismo) */
   window.__transcribir = async (wav, signal) => {
     const f = new FormData(); f.append("file", wav, "voz.wav"); f.append("model", "whisper-1"); f.append("response_format", "verbose_json");
@@ -741,7 +765,7 @@ window.RECETARIO_SERVICIO = "";
     for (const [a, b] of [["{", "}"], ["[", "]"]]){ const i = t.indexOf(a), k = t.lastIndexOf(b); if (i >= 0 && k > i){ try { return JSON.parse(t.slice(i, k + 1)); } catch(e){} } }
     throw {code: "invalid_json", text: t};
   }
-  const SAMPLE = async (input, opts) => ({text: await ask(typeof input === "string" ? input : input.map(m => m.content).join("\n\n"), opts && opts.images, opts && opts.signal, opts && opts.partes), truncated: false});
+  const SAMPLE = async (input, opts) => ({text: await ask(typeof input === "string" ? input : input.map(m => m.content).join("\n\n"), opts && opts.images, opts && opts.signal, opts && opts.partes, opts && opts.aviso), truncated: false});
   SAMPLE.json = async (input, opts) => parseJSON((await SAMPLE(input, opts)).text);
   SAMPLE.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 5, maxInputBytes: 20e6, mediaTypes: ["image/jpeg","image/png","image/webp"]}});
   window.__sample = SAMPLE;
@@ -3084,6 +3108,7 @@ function aiErrMsg(e){
   return {bad_key: "La clave no es válida. Cópiala de nuevo, sin espacios.",
     bad_model: "Ese modelo no existe. Deja el campo «Modelo» vacío para usar el recomendado.",
     rate_limited: "Has llegado al límite de uso de la IA. Prueba dentro de un rato.",
+    saturada: "La IA tiene ahora demasiada gente usándola. No es por tu receta ni por tu clave: espera unos minutos y vuelve a intentarlo.",
     network: "No hay conexión a internet o la IA no responde.",
     not_granted: "Configura una IA en Ajustes o escribe la receta a mano.",
     invalid_json: "La IA no ha contestado bien. Vuelve a intentarlo."}[c] || ("La IA ha dado un error" + (e && e.message ? ": " + e.message : "."));

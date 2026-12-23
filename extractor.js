@@ -131,13 +131,13 @@ ${RULES}
 - tiempos: en minutos y solo si se dicen. etiquetas: de 2 a 5 palabras, sin #. notas: trucos que se digan.
 - Saludos, opiniones y publicidad no son pasos.`;
 
-  async function redactar(pub, cuadros, fotos, wav, signal){
+  async function redactar(pub, cuadros, fotos, wav, signal, aviso){
     const prov = window.__aiCfg().prov, partes = [{text: instrucciones()}, {text: "DESCRIPCIÓN:\n" + (pub.descripcion || "(no hay)").slice(0, 20000)}];
     if (wav && prov === "gemini") partes.push({text: "AUDIO DEL VÍDEO:"}, {wav: (await blobToDataURL(wav)).split(",")[1]});
     if (wav && prov === "openai"){ const f = await window.__transcribir(wav, signal); if (f) partes.push({text: "FRASES (segundo: texto):\n" + f}); }
     cuadros.forEach((c, i) => partes.push({text: `Imagen ${i + 1} (fotograma, ${c.t.toFixed(1)} s)`}, {jpg: c.b64}));
     fotos.forEach((c, i) => partes.push({text: `Imagen ${cuadros.length + i + 1} (foto)`}, {jpg: jpg64(lienzo(c, c.width, c.height, 900), .75)}));
-    const j = await S.sample.json("", {partes, signal});
+    const j = await S.sample.json("", {partes, signal, aviso});
     const cruda = j && Array.isArray(j.recetas) ? j.recetas[0] : Array.isArray(j) ? j[0] : j;
     if (!cruda || !cruda.titulo || !Array.isArray(cruda.pasos)) throw fallo("invalid_json");
     return cruda;
@@ -176,7 +176,7 @@ ${RULES}
         if (window.__aiCfg().prov !== "anthropic") wav = await voz(blob, video.v.duration);
       }
       parado(signal); progreso("La IA está escribiendo la receta y eligiendo las fotos…");
-      const cruda = await redactar(pub, cuadros, fotos, wav, signal);
+      const cruda = await redactar(pub, cuadros, fotos, wav, signal, () => progreso("Hay mucha gente usando la IA. Lo intento otra vez, puede tardar un par de minutos…"));
       const pasosCrudos = cruda.pasos.filter(p => p && typeof p === "object" && String(p.texto || "").trim());
       const r = normReceta({...cruda, pasos: pasosCrudos, foto_data: null});
       if (!r.pasos.length && !r.ingredientes.length) throw fallo("vacia");

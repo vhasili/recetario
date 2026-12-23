@@ -197,6 +197,7 @@ a{color:var(--cobalt)}
 .menu button span{font-weight:400;font-size:.86rem;color:var(--ink-2)}
 .menu button:last-child{border-bottom:0}
 .hint{font-size:.86rem;color:var(--ink-2);margin:0}
+.aviso{margin:0;padding:12px 14px;border-radius:14px;background:var(--wait-soft);color:var(--wait);font-weight:500;line-height:1.4}
 .copia{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
 .copia:last-child{border-bottom:0}
 .copia b{display:block;overflow-wrap:anywhere}
@@ -1042,6 +1043,13 @@ window.RECETARIO_SERVICIO = "";
     }
   };
   window.__sync = {
+    /* Publicaciones que ha leído un móvil y esperan en el servicio (ver servicio/render.js) */
+    async buzon(method, code){
+      const s = sget(); if (s.prov !== "kdrive" || !s.url || !s.clave) return null;
+      const u = new URL(s.url + "/buzon"); if (code) u.searchParams.set("code", code);
+      const r = await fetch(u, {method, cache: "no-store", headers: {"Authorization": "Bearer " + encodeURIComponent(s.clave)}});
+      if (!r.ok) throw {code: "buzon", estado: r.status}; return r.json();
+    },
     connected: () => !!SYNC.provider(),
     status: () => SYNC.status,
     info: () => { const s = sget(); return {path: s.path || "/Recetario", appKey: s.appKey || "", lastSync: s.lastSync || null, prov: s.prov || null, name: s.name || "", url: s.url || ""}; },
@@ -1920,15 +1928,28 @@ function promptSheet(){
 /* ---------- Añadir receta con Claude ---------- */
 function addSheet(pre){
   pre = pre || {};
-  const ai = !!S.sample;
-  openSheet(`<h2>Añadir receta</h2>
+  const ai = !!S.sample, aviso = ai && pre.aviso;
+  const campoVideo = `<div class="field"><label class="lbl" for="ai-video">${aviso ? "Vídeo de la receta" : "O un vídeo del móvil"}</label>
+      <input id="ai-video" type="file" accept="video/*"><span class="hint">La IA saca la receta y una foto de cada paso.</span></div>`;
+  openSheet(aviso ? `<h2>Sube el vídeo</h2>
+    <p class="aviso" role="alert">${esc(pre.aviso)}</p>
+    <p class="hint">Para que no vuelva a pasar, <a href="./atajo.html" target="_blank" rel="noopener">prepara el atajo de tu móvil</a>: se hace una vez y la receta se crea sola.</p>
+    <ol class="copia-l"><li>En Instagram, abre el vídeo y pulsa <b>Compartir → Descargar</b>. Si no sale, graba la pantalla mientras se reproduce.</li><li>Elígelo aquí abajo. El enlace ya está puesto.</li><li>Si puedes, pega también el texto de la publicación: suele llevar las cantidades.</li></ol>
+    ${campoVideo}
+    <div class="field"><label class="lbl" for="ai-text">Texto de la publicación (opcional)</label>
+      <textarea id="ai-text" rows="4">${esc(pre.text || "")}</textarea></div>
+    <div class="field"><label class="lbl" for="ai-files">O capturas (hasta ${S.maxImages})</label>
+      <input id="ai-files" type="file" accept="image/*" multiple><span class="hint" id="ai-files-n">Si no puedes descargar el vídeo.</span></div>
+    <div class="field"><label class="lbl" for="ai-url">Enlace de origen</label>
+      <input id="ai-url" type="url" inputmode="url" value="${esc(pre.url || "")}"></div>
+    <div id="ai-status"></div>
+    <div class="row-btns"><button class="btn primary" id="ai-go">Crear la receta</button><button class="btn" id="ai-re">Reintentar con el enlace</button><button class="btn" data-act="saveLinks">Guardar enlace para después</button></div>` : `<h2>Añadir receta</h2>
     <p class="hint">${ai ? "Pega el texto, díctalo con el micrófono del teclado o sube fotos. La IA lo ordena en ingredientes, pasos y tiempos, y tú lo revisas antes de guardar." : "Pega o dicta la receta. Sin IA configurada: copia el texto con el prompt, pégalo en ChatGPT o Gemini y trae aquí el JSON que te devuelva con «Importar JSON»."}</p>
     <div class="field"><label class="lbl" for="ai-text">Texto o dictado</label>
       <textarea id="ai-text" rows="6" placeholder="Ej.: Bizcocho de yogur. Tres huevos, un yogur natural, la medida del yogur de aceite, dos de azúcar y tres de harina, un sobre de levadura. Batir los huevos con el azúcar… horno a 180 grados 35 minutos.">${esc(pre.text || "")}</textarea></div>
     ${ai ? `<div class="field"><label class="lbl" for="ai-files">Fotos o capturas (hasta ${S.maxImages})</label>
       <input id="ai-files" type="file" accept="image/*" multiple><span class="hint" id="ai-files-n">Papel, libro, notas del móvil o capturas de Instagram y TikTok.</span></div>
-    <div class="field"><label class="lbl" for="ai-video">O un vídeo del móvil</label>
-      <input id="ai-video" type="file" accept="video/*"><span class="hint">La IA saca la receta y una foto de cada paso.</span></div>` : ""}
+    ${campoVideo}` : ""}
     <div class="field"><label class="lbl" for="ai-url">Enlace de origen (opcional)</label>
       <input id="ai-url" type="url" inputmode="url" placeholder="https://www.instagram.com/p/…" value="${esc(pre.url || "")}"></div>
     <p class="hint">${ai && EXTRACTOR.servicio() ? "Con un enlace de Instagram basta: la receta se crea sola, con fotos de los pasos. De TikTok y otros sitios," : "La IA no puede abrir Instagram ni TikTok:"} pega también el texto del post o sube una captura o el vídeo. Si solo quieres guardar el enlace, pulsa «Guardar enlace para después». También puedes pegar varios enlaces a la vez en el cuadro de texto.</p>
@@ -1939,7 +1960,11 @@ function addSheet(pre){
   `, sh => {
     const files = $("#ai-files", sh);
     if (files) files.onchange = () => { $("#ai-files-n", sh).textContent = files.files.length ? `${files.files.length} ${files.files.length===1?"imagen elegida":"imágenes elegidas"}` : "Papel, libro, notas del móvil o capturas de Instagram y TikTok."; };
-    const goBtn = $("#ai-go", sh); if (goBtn) goBtn.onclick = () => runAI(sh);
+    const goBtn = $("#ai-go", sh); if (goBtn) goBtn.onclick = () => {
+      if (aviso && !$("#ai-video", sh).files.length && !files.files.length && !$("#ai-text", sh).value.trim()){ $("#ai-status", sh).innerHTML = `<p class="err">Elige el vídeo o una captura, o pega el texto.</p>`; return; }
+      runAI(sh);
+    };
+    const re = $("#ai-re", sh); if (re) re.onclick = () => EXTRACTOR.abrir({url: $("#ai-url", sh).value.trim() || pre.url, texto: $("#ai-text", sh).value.trim()});
     const cp = $("#ai-copy", sh);
     if (cp) cp.onclick = () => { const t = $("#ai-text", sh).value.trim(), u = $("#ai-url", sh).value.trim(); copyText(PROMPT_IA + "\n\nRECETA:\n" + (t || "(te la dicto a continuación)") + (u ? "\nFuente: " + u : "")); };
   });
@@ -3077,7 +3102,7 @@ function settingsSheet(){
       <div class="field"><label class="lbl" for="st-key">Clave de API</label><input id="st-key" class="inp" type="password" autocomplete="off" value="${esc(c.key || "")}"><span class="hint" id="st-help"></span></div>
       <div class="field"><label class="lbl" for="st-model">Modelo (opcional)</label><input id="st-model" class="inp" value="${esc(c.model || "")}"></div>
     </div>
-    <div class="field"><label class="lbl" for="st-serv">Servicio para leer Instagram</label><input id="st-serv" class="inp" type="url" inputmode="url" autocomplete="off" value="${esc(EXTRACTOR.servicio())}" placeholder="https://….workers.dev"><span class="hint">Con él y la IA, al compartir un enlace de Instagram la receta se crea sola. A la IA se envían el texto, la voz y unas 60 imágenes del vídeo.</span></div>
+    <div class="field"><label class="lbl" for="st-serv">Servicio para leer Instagram</label><input id="st-serv" class="inp" type="url" inputmode="url" autocomplete="off" value="${esc(EXTRACTOR.servicio())}" placeholder="https://….workers.dev"><span class="hint">Con él y la IA, al compartir un enlace de Instagram la receta se crea sola. A la IA se envían el texto, la voz y unas 60 imágenes del vídeo. Si Instagram lo bloquea: <a href="./atajo.html" target="_blank" rel="noopener">que lo lea tu móvil</a>.</span></div>
     <div id="st-status"></div>
     <button class="btn primary block" id="st-save">Guardar</button>
     <div class="field" id="sy-box" style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px">${syncBoxHTML()}</div>

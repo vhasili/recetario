@@ -1,0 +1,46 @@
+{
+ "version": 90,
+ "compatibilityVersion": 90,
+ "categories": [
+  {
+   "id": "6c2f0c9e-6f0b-4d0a-9a53-4b1d5e6a7c01",
+   "name": "Recetario",
+   "shortcuts": [
+    {
+     "id": "6c2f0c9e-6f0b-4d0a-9a53-4b1d5e6a7c02",
+     "executionType": "scripting",
+     "name": "Recetario",
+     "description": "Crea la receta desde Instagram",
+     "iconName": "flat_color_lightbulb_3",
+     "launcherShortcut": true,
+     "excludeFromHistory": true,
+     "codeOnPrepare": "/* Lee la publicación de Instagram con la conexión de este móvil y se la pasa al Recetario */\nconst SERVICIO = \"https://recetario-servicio.onrender.com\";\nconst APP = \"https://vhasili.github.io/recetario/\";\nfunction leer() {\n  const enlace = (getVariable(\"enlace\").match(/https:\\/\\/(?:www\\.|m\\.)?instagram\\.com\\/[^\\s\"]+/) || [])[0];\n  if (!enlace) { showDialog(\"Comparte una publicación desde Instagram.\"); return; }\n  let persona = getVariable(\"persona\"), clave = getVariable(\"clave\");\n  if (!persona) { persona = prompt(\"Tu nombre, igual que en el Recetario:\"); if (!persona) return; setVariable(\"persona\", persona.trim()); }\n  if (!clave) { clave = promptPassword(\"Contraseña de la familia:\"); if (!clave) return; setVariable(\"clave\", clave.trim()); }\n  showToast(\"Leyendo la publicación…\");\n  const ig = sendHttpRequest(enlace, {headers: {\n    \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36\",\n    \"Accept\": \"text/html\", \"Accept-Language\": \"es-ES,es;q=0.9\", \"Sec-Fetch-Mode\": \"navigate\"\n  }});\n  if (ig.status == \"networkError\") { showDialog(\"No hay conexión con Instagram.\"); return; }\n  if (ig.status != \"success\") { showDialog(\"Instagram no ha dejado leerla (\" + ig.response.statusCode + \"). Prueba más tarde o sube el vídeo a mano.\"); return; }\n  const html = ig.response.body;\n  if (!html) { showDialog(\"La página de Instagram es demasiado grande. Sube el vídeo a mano.\"); return; }\n  const canonica = (html.match(/<link rel=\"canonical\"[^>]*>/) || html.match(/<meta property=\"og:url\"[^>]*>/) || [\"\"])[0];\n  const datos = (html.match(/<script type=\"application\\/json\"[^>]*>[\\s\\S]*?<\\/script>/g) || []).filter(t => /\"(caption|comments_connection|video_versions)\"/.test(t));\n  let r = null;\n  for (let i = 0; i < 9; i++) {\n    r = sendHttpRequest(SERVICIO + \"/leida\", {method: \"POST\", body: canonica + datos.join(\"\"), headers: {\n      \"Content-Type\": \"text/plain\", \"Authorization\": \"Bearer \" + encodeURIComponent(clave.trim()), \"X-Persona\": encodeURIComponent(persona.trim())\n    }});\n    if (r.status == \"success\") break;\n    if (i == 0) showToast(\"Despertando el servicio… puede tardar un minuto\");\n    wait(6000);\n  }\n  if (r.status != \"success\") { showDialog(\"El servicio no contesta. Prueba otra vez en un minuto.\"); return; }\n  const texto = r.response.body;\n  if (texto.indexOf(\"✅\") == 0) { showToast(\"Leída\"); openUrl(APP); return; }\n  if (texto.indexOf(\"contraseña\") >= 0) setVariable(\"clave\", \"\");\n  showDialog(texto);\n}\nleer();\n"
+    }
+   ]
+  }
+ ],
+ "variables": [
+  {
+   "id": "6c2f0c9e-6f0b-4d0a-9a53-4b1d5e6a7c03",
+   "key": "enlace",
+   "type": "constant",
+   "value": "",
+   "isShareText": true
+  },
+  {
+   "id": "6c2f0c9e-6f0b-4d0a-9a53-4b1d5e6a7c04",
+   "key": "persona",
+   "type": "constant",
+   "value": "",
+   "isExcludeValueFromExport": true
+  },
+  {
+   "id": "6c2f0c9e-6f0b-4d0a-9a53-4b1d5e6a7c05",
+   "key": "clave",
+   "type": "constant",
+   "value": "",
+   "isSecret": true,
+   "isExcludeValueFromExport": true
+  }
+ ]
+}

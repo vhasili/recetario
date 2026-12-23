@@ -7,7 +7,10 @@
      KDRIVE_TOKEN  token de API de Infomaniak con permiso «drive». Es secreto: solo aquí, nunca en la app.
      KDRIVE_ID     el número del kDrive, o la dirección entera que se ve al abrirlo.
      FAMILIA       contraseña de la familia (10 letras o más); la pide el Recetario en cada móvil.
-   La app solo puede leer y guardar recetario.json y las fotos, dentro de la carpeta «Recetario». */
+   La app solo puede leer y guardar recetario.json y las fotos, dentro de la carpeta «Recetario».
+   Con FAMILIA puesta también funciona el buzón: cuando Instagram bloquea a los servidores, es el móvil
+   quien lee la publicación (Atajos en iPhone, HTTP Shortcuts en Android) y la manda a /leida. Aquí solo
+   se saca el texto, el vídeo y los comentarios, y se guardan en memoria dos horas hasta que la app los recoge. */
 const http = require("http");
 const {Readable} = require("stream");
 const crypto = require("crypto");
@@ -94,6 +97,7 @@ const servicio = {
         if (esInstagram(d)) code = codigo(d);
       }
       if (!code) return salida({error: "enlace"}, 400);
+      const leida = env && env.leida && env.leida(code); if (leida) return salida(leida);
       const r = await fetch(`https://www.instagram.com/p/${code}/`, {headers: NAVEGADOR});
       const pub = r.ok ? extraer(await r.text(), code) : null;
       return pub ? salida(pub) : salida({error: "bloqueado", estado: r.status}, 502);
@@ -234,12 +238,57 @@ async function atenderKDrive(q, s, u){
   }
 }
 
+/* ---- Buzón: publicaciones que ha leído un móvil ---- */
+const BUZON = new Map(), DURA = 2 * 3600e3;
+const vigentes = () => { for (const [c, x] of BUZON) if (Date.now() - x.t > DURA) BUZON.delete(c); return BUZON; };
+/* Las cabeceras pueden llegar escritas tal cual (con ñ o acentos) o codificadas con % */
+function lecturas(h){
+  const t = String(h || "").trim(), v = [t, Buffer.from(t, "latin1").toString("utf8")];
+  for (const x of [...v]) try { v.push(decodeURIComponent(x)); } catch(e){}
+  return [...new Set(v)];
+}
+const claveBuena = q => lecturas((q.headers.authorization || "").replace(/^\s*Bearer\s+/i, "")).some(x => crypto.timingSafeEqual(hash(x), hash(KD.clave)));
+/* La llama el móvil, no la app: contesta una frase para enseñarla tal cual */
+async function atenderLeida(q, s){
+  const di = t => { s.writeHead(200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}); s.end(t); };
+  try {
+    if (q.method !== "POST") return di("⚠️ El servicio está en marcha. Esta dirección es para el atajo del móvil.");
+    if (KD.clave.length < 10) return di("⚠️ En Render falta la variable FAMILIA.");
+    if (!claveBuena(q)){ await dormir(1500); return di("⚠️ La contraseña de la familia no es correcta."); }
+    const html = (await cuerpo(q)).toString("utf8");
+    const code = (html.match(/(?:rel="canonical" href|property="og:url" content|property="al:android:url" content)="https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]{5,40})/) || [])[1];
+    if (!html.trim()) return di("⚠️ No ha llegado la página de Instagram.");
+    const pub = code && extraer(html, code);
+    console.log("leida:", html.length, "letras", code ? "con código" : "sin código", pub ? "ok" : "sin publicación");
+    if (!pub) return di(code ? "⚠️ Instagram ha contestado sin la receta. Puede ser privada o faltar una cabecera del atajo." : "⚠️ Eso no parece una publicación de Instagram.");
+    vigentes(); BUZON.delete(code); if (BUZON.size >= 50) BUZON.delete(BUZON.keys().next().value);
+    const l = lecturas(q.headers["x-persona"]);
+    BUZON.set(code, {t: Date.now(), de: l[l.length - 1].slice(0, 60), pub});
+    return di("✅ Leída. Abre el Recetario y la receta se creará sola.");
+  } catch(e){ console.error("leida:", e.message); if (!s.headersSent) di(e.error === "grande" ? "⚠️ La página es demasiado grande." : "⚠️ El servicio no ha podido leerla. Prueba otra vez."); }
+}
+async function atenderBuzon(q, s, u){
+  const origen = normal(process.env.ORIGEN), cab = {"Access-Control-Allow-Origin": origen || "*", "Vary": "Origin", "Cache-Control": "no-store"};
+  const di = (estado, o) => { s.writeHead(estado, {...cab, "Content-Type": "application/json; charset=utf-8"}); s.end(JSON.stringify(o)); };
+  if (origen && q.headers.origin !== origen) return di(403, {error: "origen"});
+  if (q.method === "OPTIONS"){ s.writeHead(204, {...cab, "Access-Control-Allow-Methods": "GET, DELETE", "Access-Control-Allow-Headers": "Authorization", "Access-Control-Max-Age": "86400"}); return s.end(); }
+  if (KD.clave.length < 10) return di(503, {error: "config", detalle: "FAMILIA"});
+  if (!claveBuena(q)){ await dormir(1500); return di(401, {error: "clave"}); }
+  const code = u.searchParams.get("code"), b = vigentes();
+  if (q.method === "DELETE"){ b.delete(code); return di(200, {ok: true}); }
+  if (q.method !== "GET") return di(405, {error: "metodo"});
+  if (code) return b.has(code) ? di(200, b.get(code).pub) : di(404, {error: "no_existe"});
+  return di(200, {leidas: [...b].map(([c, x]) => ({code: c, de: x.de, t: x.t}))});
+}
+
 http.createServer(async (q, s) => {
   try {
     const u = new URL(q.url, "http://localhost");
     if (u.pathname === "/kdrive") return await atenderKDrive(q, s, u);
+    if (u.pathname === "/leida") return await atenderLeida(q, s);
+    if (u.pathname === "/buzon") return await atenderBuzon(q, s, u);
     const req = new Request(u, {method: q.method, headers: q.headers.origin ? {Origin: q.headers.origin} : {}});
-    const r = await servicio.fetch(req, {ORIGEN: process.env.ORIGEN || ""});
+    const r = await servicio.fetch(req, {ORIGEN: process.env.ORIGEN || "", leida: c => { const x = vigentes().get(c); return x && x.pub; }});
     s.writeHead(r.status, Object.fromEntries(r.headers));
     if (r.body && q.method !== "HEAD") Readable.fromWeb(r.body).on("error", () => s.destroy()).pipe(s); else s.end();
   } catch(e){ s.writeHead(500, {"Content-Type": "application/json"}); s.end('{"error":"servicio"}'); }

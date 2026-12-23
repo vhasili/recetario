@@ -38,7 +38,7 @@ En el plan gratuito se duerme si no se usa en un rato: la primera receta tarda u
    la dirección del Worker. Así queda puesta para toda la familia.
 2. **Importante:** si en GitHub tenías rellena `window.RECETARIO_DROPBOX_KEY`, copia esa clave
    también en este `index.html`; aquí está vacía.
-3. Sube a tu repositorio estos tres archivos: `index.html`, `sw.js` y `extractor.js`.
+3. Sube a tu repositorio estos archivos: `index.html`, `sw.js`, `extractor.js`, `atajo.html` y `atajo-android.json`.
 4. Espera un par de minutos y abre y cierra la app en cada móvil.
 
 Las recetas no se tocan. Para volver atrás, en GitHub → **History** recuperas los archivos de antes.
@@ -57,8 +57,11 @@ Deja la app abierta mientras trabaja. Si faltan raciones o cantidades, te las pr
 
 ## Conviene saber
 - Solo funciona con publicaciones públicas.
-- Instagram puede bloquear el servicio a ratos o cambiar su página. Si pasa, descarga el vídeo y
-  súbelo a mano: esa vía no depende del servicio.
+- Para evitar los bloqueos, cada persona puede preparar una vez el **atajo de su móvil**: los pasos están en la
+  página `atajo.html` de tu Recetario. Los archivos `atajo.html` y `atajo-android.json` van junto a `index.html`.
+- Instagram bloquea a ratos (o durante días) a los servidores de internet, también a Render y a
+  Cloudflare. La app lo dice y abre **Sube el vídeo** con el enlace ya puesto: descarga el vídeo y
+  elígelo ahí. Esa vía no depende del servicio.
 - En vídeos de más de 10 minutos no se usa la voz.
 - A la IA se envían la descripción, la voz (Gemini y ChatGPT) y hasta 60 imágenes pequeñas. Los
   comentarios no se envían. La clave se guarda solo en el móvil.

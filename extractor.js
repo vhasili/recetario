@@ -3,7 +3,7 @@
 const EXTRACTOR = (() => {
   const MAX_FOTOGRAMAS = 60, CLAVE = "recetario-servicio";
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const servicio = () => { let v = ""; try { v = localStorage.getItem(CLAVE) || ""; } catch(e){} return (v || window.RECETARIO_SERVICIO || "").trim(); };
+  const servicio = () => { let v = ""; try { v = localStorage.getItem(CLAVE) || ""; } catch(e){} const k = window.__sync && window.__sync.info(); return (v || window.RECETARIO_SERVICIO || (k && k.prov === "kdrive" && k.url) || "").trim(); };
   function ponServicio(v){
     v = String(v || "").trim();
     if (v && !/^https?:\/\//.test(v)) v = "https://" + v;
@@ -20,7 +20,8 @@ const EXTRACTOR = (() => {
       const s = new URL(servicio()); s.searchParams.set("url", url.split("?")[0]);
       r = await fetch(s, {signal}); j = await r.json();
     } catch(e){ parado(signal); throw fallo("servicio"); }
-    if (!r.ok) throw fallo(j && j.error === "enlace" ? "enlace" : j && j.error === "origen" ? "origen" : "bloqueado");
+    /* «estado» es lo que contestó Instagram: 429 = frena al servicio; 200 o 404 = contestó, pero sin la publicación */
+    if (!r.ok) throw fallo(j && ["enlace", "origen"].includes(j.error) ? j.error : j && j.estado === 429 ? "limite" : j && [200, 404, 410].includes(j.estado) ? "privada" : "bloqueado");
     return j;
   }
   async function bajar(url, signal){
@@ -147,7 +148,9 @@ ${RULES}
     servicio: "No se puede conectar con el servicio que lee Instagram. Comprueba la conexión y su dirección en Ajustes.",
     origen: "El servicio no acepta esta app: revisa la variable ORIGEN.",
     enlace: "Ese enlace no es de una publicación de Instagram.",
-    bloqueado: "Instagram no ha dejado leer esta publicación. Puede ser privada o un bloqueo temporal. Prueba más tarde o descarga el vídeo y súbelo aquí.",
+    limite: "Instagram está bloqueando ahora al servicio que lee los enlaces. No es por esta publicación ni por tu móvil, y reintentar enseguida no suele servir.",
+    privada: "Instagram no enseña esta publicación sin iniciar sesión. Lo normal es que sea privada, solo para mayores o que la hayan borrado.",
+    bloqueado: "El servicio no ha podido leer esta publicación en Instagram. Puede ser un fallo pasajero.",
     descarga: "No se ha podido descargar el vídeo. Prueba otra vez o súbelo desde el móvil.",
     video: "Este móvil no puede abrir el vídeo. Prueba con otro formato (MP4).",
     vacia: "La IA no ha encontrado una receta en esta publicación.",
@@ -155,12 +158,12 @@ ${RULES}
   };
 
   /* Crea la receta completa y la guarda en «Por probar» (y de ahí, a Dropbox) */
-  async function crear({url, archivo, texto}, {signal, progreso}){
+  async function crear({url, archivo, texto, leida}, {signal, progreso}){
     let pub = {url: url || null, descripcion: texto || "", imagenes: [], comentarios: []}, blob = archivo || null, video = null;
     let luz = null; try { luz = await navigator.wakeLock.request("screen"); } catch(e){}
     try {
       if (!blob){
-        progreso("Leyendo la publicación…"); pub = {...pub, ...await leerPublicacion(url, signal)};
+        progreso("Leyendo la publicación…"); pub = {...pub, ...(leida || await leerPublicacion(url, signal))};
         if (texto) pub.descripcion += "\n" + texto;
         if (pub.video){ progreso("Descargando el vídeo…"); blob = await bajar(pub.video, signal); }
       }
@@ -195,9 +198,11 @@ ${RULES}
     } finally { if (video) video.cerrar(); try { luz && luz.release(); } catch(e){} }
   }
 
+  const recogida = datos => { if (datos.leida) window.__sync.buzon("DELETE", codigo(datos.url)).catch(() => {}); };
   function abrir(datos){
     const ya = datos.url && !datos.repetir && S.recetas.find(r => r.fuente && r.fuente.url && codigo(r.fuente.url) && codigo(r.fuente.url) === codigo(datos.url) && (r.pasos || []).length);
     if (ya){
+      recogida(datos);
       openSheet(`<h2>Ya tienes esta receta</h2><p class="hint">«${esc(ya.titulo)}» viene del mismo enlace.</p><div class="row-btns"><button class="btn primary" id="ex-ver">Verla</button><button class="btn" id="ex-otra">Sacarla otra vez</button></div>`, sh => {
         $("#ex-ver", sh).onclick = () => { closeSheet(); go("detail", ya.id); };
         $("#ex-otra", sh).onclick = () => abrir({...datos, repetir: true});
@@ -210,10 +215,13 @@ ${RULES}
       $("#ex-stop", sh).onclick = () => closeSheet();
       try {
         const {id, r} = await crear(datos, {signal: ctl.signal, progreso: t => { const m = $("#ex-msg", sh); if (m) m.textContent = t; }});
-        S.aiCtl = null; terminar(id, r);
+        S.aiCtl = null; recogida(datos);
+        terminar(id, r);
       } catch(e){
-        if (ctl.signal.aborted || (e && e.code === "cancelled")) return;
+        if (ctl.signal.aborted || (e && e.code === "cancelled")){ recogida(datos); return; }
         S.aiCtl = null;
+        /* Si Instagram no deja leer el enlace, directo a subir el vídeo, con el enlace ya puesto */
+        if (e && ["limite", "privada", "bloqueado"].includes(e.code)){ addSheet({url: datos.url, text: datos.texto, aviso: MSG[e.code]}); return; }
         $("#ex-st", sh).innerHTML = `<p class="err">${esc(MSG[e && e.code] || aiErrMsg(e))}</p><div class="row-btns"><button class="btn primary" id="ex-re">Reintentar</button><button class="btn" id="ex-mano">Subir el vídeo o pegar el texto</button></div>`;
         $("#ex-re", sh).onclick = () => abrir(datos);
         $("#ex-mano", sh).onclick = () => { closeSheet(); addSheet({url: datos.url, text: datos.texto}); };
@@ -251,6 +259,29 @@ ${RULES}
       };
     });
   }
+
+  /* ---- Buzón: lo que este móvil ha leído con el atajo se convierte en receta al abrir la app ---- */
+  const VISTAS = "recetario-buzon";
+  let mirando = false, sinBuzon = false;
+  async function mirarBuzon(){
+    if (mirando || sinBuzon || document.hidden || !S.loaded || !S.me || !S.sample || S.view === "edit" || S.cookOpen || $("#overlay").innerHTML) return;
+    mirando = true;
+    try {
+      const j = await window.__sync.buzon("GET"); if (!j) return;
+      let vistas = []; try { vistas = JSON.parse(localStorage.getItem(VISTAS)) || []; } catch(e){}
+      /* Las de otra persona de la familia las hará su móvil; las de un nombre que no existe, el primero que mire */
+      const mia = (j.leidas || []).find(x => { const p = personaId(x.de); return vistas.filter(v => v === x.code + x.t).length < 2 && (p === S.me || !S.personas[p]); });
+      if (!mia) return;
+      const leida = await window.__sync.buzon("GET", mia.code);
+      if ($("#overlay").innerHTML || S.view === "edit" || S.cookOpen) return;
+      /* Dos intentos como mucho: si el móvil cierra la app a medias se repite, pero no sin fin */
+      try { localStorage.setItem(VISTAS, JSON.stringify([...vistas, mia.code + mia.t].slice(-40))); } catch(e){}
+      abrir({url: leida.url, leida});
+    } catch(e){ if (e && e.estado === 400) sinBuzon = true; } // servicio antiguo: no volver a preguntar
+    finally { mirando = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) mirarBuzon(); });
+  setInterval(mirarBuzon, 8000);
 
   const comentariosHTML = r => {
     const c = r.comentarios; if (!c || !Array.isArray(c.lista) || !c.lista.length) return "";

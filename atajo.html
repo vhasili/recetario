@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atajo de Instagram · Recetario da Casa</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4ef;--s:#fff;--s2:#ece8df;--ink:#1a1f2b;--ink2:#4f5667;--line:#e4e1d8;--a:#2f4bd0;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--s:#1b1f29;--s2:#252a36;--ink:#f3f1ec;--ink2:#b5bbcb;--line:#2e3442;--a:#9aabff;--on:#12151c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 60px}h1{font-size:1.6rem;line-height:1.2;margin:0 0 8px}h2{font-size:1.2rem;margin:28px 0 8px}
+p{margin:8px 0}.s{color:var(--ink2);font-size:.95rem}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+button,.btn{font:inherit;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--s);color:var(--ink);padding:10px 16px;font-weight:600;cursor:pointer}
+nav button[aria-pressed=true],.btn{background:var(--a);color:var(--on);border-color:transparent}.btn{display:block;text-align:center;text-decoration:none;margin:10px 0}
+ol{padding:0;margin:0;list-style:none;counter-reset:n}ol>li{counter-increment:n;background:var(--s);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 52px;margin:10px 0;position:relative}
+ol>li::before{content:counter(n);position:absolute;left:12px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.c{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:var(--s2);border-radius:10px;padding:8px 8px 8px 12px;margin:8px 0}
+.c span{font-size:.8rem;color:var(--ink2);display:block}.c code{font:14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.c button{min-height:44px;padding:6px 12px;font-size:.9rem}
+a{color:var(--a)}.btn{color:var(--on)}[hidden]{display:none}
+</style></head><body><main>
+<h1>De Instagram al Recetario</h1>
+<p>Instagram bloquea a los servidores, pero no a tu móvil. Con esto, tu móvil lee la publicación y el Recetario hace la receta. Se prepara <b>una sola vez</b>.</p>
+<nav><button id="bi" aria-pressed="true">iPhone</button><button id="ba" aria-pressed="false">Android</button></nav>
+
+<section id="ip">
+<h2>Preparar el atajo</h2>
+<p class="s">Los nombres pueden cambiar un poco según la versión del iPhone.</p>
+<ol>
+<li>Abre la app <b>Atajos</b> y pulsa <b>+</b>. Ponle de nombre <b>Recetario</b>.</li>
+<li>Abre los detalles del atajo (la <b>ⓘ</b>) y activa <b>Mostrar en la hoja de compartir</b>.</li>
+<li>Añade la acción <b>Obtener URL de la entrada</b>. Como entrada, elige <b>Entrada del atajo</b>.</li>
+<li>Añade <b>Obtener contenido de URL</b>. En la dirección deja las URL del paso anterior. Despliega la acción, deja el método en <b>GET</b> y añade estas tres <b>cabeceras</b>:
+<div class="c"><div><span>Clave 1</span><code>User-Agent</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Valor 1</span><code>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Clave 2</span><code>Accept</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Valor 2</span><code>text/html</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Clave 3</span><code>Sec-Fetch-Mode</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Valor 3</span><code>navigate</code></div><button>Copiar</button></div></li>
+<li>Añade <b>otra</b> acción <b>Obtener contenido de URL</b>, con esta dirección:
+<div class="c"><div><code>https://recetario-servicio.onrender.com/leida</code></div><button>Copiar</button></div>
+Cambia el método a <b>POST</b> y añade estas dos cabeceras:
+<div class="c"><div><span>Clave 1</span><code>Authorization</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Valor 1: cambia CLAVE por la contraseña de la familia y deja el espacio</span><code>Bearer CLAVE</code></div><button>Copiar</button></div>
+<div class="c"><div><span>Clave 2</span><code>X-Persona</code></div><button>Copiar</button></div>
+<p class="s">Valor 2: tu nombre, igual que en el Recetario.</p></li>
+<li>En esa misma acción, en <b>Cuerpo de la solicitud</b>, elige <b>Archivo</b>. Como archivo, pon el <b>Contenido de la URL</b> del paso 4.</li>
+<li>Añade la acción <b>Mostrar resultado</b> y pulsa <b>OK</b>. Ya está.</li>
+</ol>
+<h2>Usarlo</h2>
+<ol><li>En Instagram, abre la publicación y pulsa <b>Compartir → Compartir en… → Recetario</b>. La primera vez el iPhone pide permiso: elige <b>Permitir siempre</b>.</li>
+<li>Espera a que ponga <b>✅ Leída</b>. Puede tardar un minuto si el servicio estaba dormido; si falla, repítelo.</li>
+<li>Abre el <b>Recetario</b>: la receta se crea sola.</li></ol>
+<h2>Pasarlo a otro iPhone</h2>
+<p>Comparte el atajo desde la app Atajos. Antes, cambia la contraseña por la palabra <b>CLAVE</b>: iría dentro del enlace. Cada persona pone después la contraseña y su nombre.</p>
+</section>
+
+<section id="an" hidden>
+<h2>Preparar la app</h2>
+<ol>
+<li>Instala <b>HTTP Shortcuts</b>, gratis y sin anuncios.
+<a class="btn" href="https://play.google.com/store/apps/details?id=ch.rmy.android.http_shortcuts" target="_blank" rel="noopener">Abrir en Google Play</a></li>
+<li>Con la app ya instalada, pulsa aquí y acepta la importación:
+<a class="btn" href="https://http-shortcuts.rmy.ch/import?url=https%3A%2F%2Fvhasili.github.io%2Frecetario%2Fatajo-android.json">Añadir el atajo</a>
+<p class="s">Si no se abre la app: en HTTP Shortcuts, menú ⋮ → <b>Import / Export</b> → importar desde una URL, y pega esto:</p>
+<div class="c"><div><code>https://vhasili.github.io/recetario/atajo-android.json</code></div><button>Copiar</button></div></li>
+</ol>
+<h2>Usarlo</h2>
+<ol><li>En Instagram, abre la publicación y pulsa <b>Compartir → HTTP Shortcuts</b>. Si no sale, busca en <b>Más</b>.</li>
+<li>La primera vez te pide tu <b>nombre</b> (igual que en el Recetario) y la <b>contraseña de la familia</b>. Se quedan guardados en tu móvil.</li>
+<li>El Recetario se abre y la receta se crea sola. Si no se abre, ábrelo tú.</li></ol>
+</section>
+
+<h2>Si no funciona</h2>
+<p>En el Recetario sigue estando la otra forma: pega el enlace y, si Instagram lo bloquea, sube el vídeo.</p>
+<p><a href="./">Volver al Recetario</a></p>
+</main><script>
+const $=i=>document.getElementById(i),ver=a=>{$("ip").hidden=a;$("an").hidden=!a;$("bi").setAttribute("aria-pressed",!a);$("ba").setAttribute("aria-pressed",a)};
+$("bi").onclick=()=>ver(false);$("ba").onclick=()=>ver(true);ver(/android/i.test(navigator.userAgent));
+document.addEventListener("click",async e=>{const b=e.target.closest(".c button");if(!b)return;const c=b.parentNode.querySelector("code");
+try{await navigator.clipboard.writeText(c.textContent);b.textContent="Copiado"}catch(x){getSelection().selectAllChildren(c);b.textContent="Mantén pulsado"}setTimeout(()=>b.textContent="Copiar",1800)});
+</script></body></html>

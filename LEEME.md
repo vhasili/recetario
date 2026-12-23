@@ -93,6 +93,8 @@ Con la IA puesta y el servicio que lee Instagram instalado, la receta se crea so
 - **Android:** en Instagram, **Compartir → Recetario**.
 - **iPhone:** en Instagram, **Compartir → Copiar enlace**; en Recetario, **+**, pega el enlace y pulsa **Ordenar con IA**.
 - **Cualquier otro vídeo** (TikTok, WhatsApp, grabado por ti): **+** → **O un vídeo del móvil**. No necesita el servicio.
+- **Atajo del móvil (recomendado):** Instagram bloquea a los servidores, pero no a los móviles. Con el atajo, tu móvil lee la publicación, la app la recoge al abrirse y crea la receta sola. Los pasos para iPhone y Android están en `https://TU-USUARIO.github.io/recetario/atajo.html` (también en **Ajustes**). Necesita kDrive conectado y el `render.js` actual. Lo leído espera dos horas en la memoria del servicio; si Render se duerme antes, compártelo otra vez.
+- **Si Instagram bloquea el servicio** o la publicación es privada, la app te dice cuál de las dos cosas pasa y abre **Sube el vídeo**, con el enlace ya puesto.
 
 El servicio se instala una sola vez para toda la familia. Los pasos están en `INSTALAR-EXTRACTOR.md`.
 

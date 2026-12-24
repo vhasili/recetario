@@ -327,6 +327,8 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 .vnote .av{width:28px;height:28px;font-size:.85rem}
 .tagform{display:flex;gap:8px;margin-top:10px}
 .tagform .inp{flex:1;min-width:0}
+.sindueno{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--cobalt-soft);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:.92rem}
+.card .por{color:var(--ink-2);font-size:.8rem}
 .vlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
 .vlist button{display:flex;gap:10px;align-items:center;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .vlist li:first-child button{border-top:0}
@@ -1225,7 +1227,7 @@ const S = {
   db: null, user: null, assets: null, sample: null, downloads: null,
   uid: null, canWrite: true, canImages: false, maxImages: 5,
   draft: null, timers: [], audio: null, wakeLock: null,
-  fCocina: null, fUtens: null,
+  fCocina: null, fUtens: null, fPor: null,
   menu: null, menuLoaded: false, mcfg: null, mEdit: null, backTo: "list"
 };
 try { const saved = JSON.parse(localStorage.getItem("recetario-prefs") || "{}"); if (saved.tab) S.tab = saved.tab; if (saved.sort) S.sort = saved.sort; } catch (e) {}
@@ -1250,6 +1252,40 @@ function tagsDe(pid){
   const p = S.personas[pid] || {}, ids = new Set(S.recetas.map(r => r.id)), c = {};
   for (const [rid, ts] of Object.entries(p.etiquetas || {})) if (ids.has(rid)) (ts || []).forEach(t => c[t] = (c[t] || 0) + 1);
   return Object.entries(c).sort((a, b) => a[0].localeCompare(b[0], "es"));
+}
+/* Quién subió la receta: creadaPorId (la persona) o, en las de antes, el nombre que se guardó. "" = no consta */
+function subidaPor(r){
+  if (r.creadaPorId) return r.creadaPorId;
+  const n = str(r.creadaPor); if (!n || (n.length > 15 && /^\S*\d\S*$/.test(n))) return ""; // un código interno no es un nombre
+  const pid = personaId(n); if (S.personas[pid]) return pid;
+  return Object.keys(S.personas).find(k => personaId(S.personas[k].nombre) === pid) || pid;
+}
+function subidaNombre(r){ const pid = subidaPor(r); return S.personas[pid] || !str(r.creadaPor) ? personaNombre(pid) : r.creadaPor; }
+/* Recetas sin dueño: no consta quién las subió, o es un nombre que no tiene carpeta */
+function sinPersona(){
+  const g = new Map();
+  for (const r of S.recetas){ const pid = subidaPor(r); if (pid && (S.personas[pid] || pid === S.me)) continue; if (!g.has(pid)) g.set(pid, []); g.get(pid).push(r); }
+  return [...g].sort((a, b) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0));
+}
+function sinPersonaHTML(){
+  const n = sinPersona().reduce((a, [, l]) => a + l.length, 0);
+  return n && S.canWrite && S.me ? `<div class="sindueno"><span>${plural(n, "receta no dice quién la subió", "recetas no dicen quién las subió")}.</span><button class="btn" data-act="sinPersona">${n === 1 ? "¿Es tuya?" : "¿Son tuyas?"}</button></div>` : "";
+}
+function sinPersonaSheet(){
+  const gs = sinPersona(); if (!gs.length){ closeSheet(); return; }
+  openSheet(`<h2>¿Quién subió estas recetas?</h2><p class="hint">Si las metiste tú, pulsa «Son mías» y saldrán como subidas por ti en los móviles de todos. Después puedes cambiar una suelta en Editar → «Subida por».</p>
+    ${gs.map(([pid, l], i) => `<section class="panel"><div class="phead"><h2>${pid ? "Pone «" + esc(l[0].creadaPor || pid) + "»" : "Sin nombre"}</h2><span class="small muted">${plural(l.length, "receta", "recetas")}</span></div>
+      <p class="small muted" style="margin:0 0 10px">${l.slice(0, 6).map(r => esc(r.titulo)).join(" · ")}${l.length > 6 ? ` y ${l.length - 6} más` : ""}</p>
+      <button class="btn primary block" data-i="${i}">${l.length === 1 ? "Es mía" : "Son mías"}</button></section>`).join("")}`, sh => {
+    $$("button[data-i]", sh).forEach(b => b.onclick = async () => {
+      $$("button[data-i]", sh).forEach(x => x.disabled = true); b.textContent = "Guardando…";
+      const l = gs[+b.dataset.i][1]; let n = 0;
+      /* Sin tocar actualizadaEn: que no cambie el orden de la lista */
+      try { for (const r of l){ await S.db.doc("recetas/" + r.id).update({creadaPor: personaNombre(S.me), creadaPorId: S.me}); n++; } }
+      catch(e){ closeSheet(); toast(dbErr(e)); return; }
+      toast(`${plural(n, "receta apuntada", "recetas apuntadas")} como ${n === 1 ? "tuya" : "tuyas"}`); sinPersonaSheet();
+    });
+  });
 }
 function versionsOf(rid){ return S.versiones.filter(v => v.receta === rid).sort((a, b) => a.autor === S.me ? -1 : b.autor === S.me ? 1 : personaNombre(a.autor).localeCompare(personaNombre(b.autor), "es")); }
 function selKey(rid){ return (S.me || "") + "|" + rid; }
@@ -1454,7 +1490,7 @@ async function createRecipe(r, fotos){
   const {foto_data, ...rest} = r;
   rest.pasos = (rest.pasos || []).map(({foto_data: _f, ...ps}) => ps);
   const body = {...rest, fotos: fotos || [], favorita: false, valoraciones: {},
-    probadaEn: r.estado === "probada" ? today() : null, creadaEn: now, actualizadaEn: now, creadaPor: S.uid || null};
+    probadaEn: r.estado === "probada" ? today() : null, creadaEn: now, actualizadaEn: now, creadaPor: S.uid || null, creadaPorId: S.me || null};
   const ref = S.db.collection("recetas").doc();
   await ref.set(JSON.parse(JSON.stringify(body)));
   return ref.id;
@@ -1554,7 +1590,7 @@ function matches(r, q){
   return terms.every(t => hay.includes(t));
 }
 function filtered(){
-  let list = S.recetas.filter(r => matches(r, S.q) && (!S.cat || r.categoria === S.cat) && (!S.fCocina || r.cocina === S.fCocina) && (!S.fUtens || (r.utensilios||[]).includes(S.fUtens)));
+  let list = S.recetas.filter(r => matches(r, S.q) && (!S.cat || r.categoria === S.cat) && (!S.fCocina || r.cocina === S.fCocina) && (!S.fUtens || (r.utensilios||[]).includes(S.fUtens)) && (S.fPor === null || subidaPor(r) === S.fPor));
   const counts = {todas:list.length, probadas:list.filter(r=>r.estado==="probada").length, por_probar:list.filter(r=>r.estado!=="probada").length, favoritas:list.filter(r=>isFav(r)).length};
   if (S.tab === "probadas") list = list.filter(r => r.estado === "probada");
   else if (S.tab === "por_probar") list = list.filter(r => r.estado !== "probada");
@@ -1580,7 +1616,8 @@ function cardHTML(r){
     <span class="body">
       <span class="t" style="display:block">${esc(r.titulo)}</span>
       <span class="m">${tm ? `<span>${fmtMin(tm)}</span>` : ""}${r.dificultad ? `<span>${esc(r.dificultad)}</span>` : ""}${r.raciones ? `<span>${fmtQty(r.raciones)} rac.</span>` : ""}${isFav(r) ? `<span class="fav" aria-label="Tu favorita">♥</span>` : ""}${S.versiones.some(v => v.receta === r.id) ? `<span class="vtag" aria-label="Tiene versiones">${S.versiones.filter(v => v.receta === r.id).length} ${S.versiones.filter(v => v.receta === r.id).length === 1 ? "versión" : "versiones"}</span>` : ""}</span>
-      <span class="m">${state}</span>
+      <span class="m">${state}</span>${subidaPor(r) ? `
+      <span class="m por">${subidaPor(r) === S.me ? "Subida por ti" : "Subida por " + esc(subidaNombre(r))}</span>` : ""}
     </span></button></li>`;
 }
 function updateList(){
@@ -1592,6 +1629,11 @@ function updateList(){
   $("#fbar").innerHTML = `<button class="chip" data-act="filters" aria-pressed="${nf > 0}">${ICON.filter}Cocina y aparatos${nf ? ` · ${nf}` : ""}</button>`
     + (S.fCocina ? `<button class="chip" data-act="clrF" data-f="fCocina" aria-label="Quitar filtro ${esc(S.fCocina)}">${esc(S.fCocina)} ×</button>` : "")
     + (S.fUtens ? `<button class="chip" data-act="clrF" data-f="fUtens" aria-label="Quitar filtro ${esc(S.fUtens)}">${esc(S.fUtens)} ×</button>` : "");
+  /* Por quién la subió: primero las mías */
+  const subs = new Map(); for (const r of S.recetas){ const p = subidaPor(r); if (p && !subs.has(p)) subs.set(p, r); }
+  if (S.fPor !== null && S.fPor !== S.me && !subs.has(S.fPor)) S.fPor = null;
+  $("#fbar").innerHTML += [...(S.me ? [S.me] : []), ...[...subs.keys()].filter(p => p !== S.me).sort((a, b) => personaNombre(a).localeCompare(personaNombre(b), "es"))]
+    .map(p => `<button class="chip" data-act="fPor" data-pid="${esc(p)}" aria-pressed="${S.fPor === p}">${p === S.me ? "Subidas por mí" : "Subidas por " + esc(subidaNombre(subs.get(p)))}</button>`).join("");
   const res = $("#results");
   $("#count").textContent = S.loaded ? `${list.length} ${list.length===1?"receta":"recetas"}` : "";
   if (S.noDb){
@@ -1609,11 +1651,11 @@ function updateList(){
     return;
   }
   if (!list.length){
-    const msg = S.tab === "por_probar" ? "No hay recetas pendientes de probar con este filtro." : S.tab === "favoritas" ? "No tienes favoritas con este filtro. Marca una con el corazón." : "Ninguna receta coincide con la búsqueda.";
-    res.innerHTML = `<div class="empty"><p class="muted" style="margin:0">${msg}</p></div>`;
+    const msg = S.tab === "por_probar" ? "No hay recetas pendientes de probar con este filtro." : S.tab === "favoritas" ? "No tienes favoritas con este filtro. Marca una con el corazón." : S.fPor !== null ? "No hay recetas subidas por esta persona con este filtro." : "Ninguna receta coincide con la búsqueda.";
+    res.innerHTML = `<div class="empty"><p class="muted" style="margin:0">${msg}</p></div>${S.fPor === S.me ? sinPersonaHTML() : ""}`;
     return;
   }
-  res.innerHTML = `<ul class="cards">${list.map(cardHTML).join("")}</ul>`;
+  res.innerHTML = `${S.fPor !== null && S.fPor === S.me ? sinPersonaHTML() : ""}<ul class="cards">${list.map(cardHTML).join("")}</ul>`;
 }
 
 /* ---------- Personas ---------- */
@@ -1632,14 +1674,14 @@ function whoHTML(){
 }
 function statsDe(pid){
   const ids = new Set(S.recetas.map(r => r.id)), p = S.personas[pid] || {};
-  return {fav: Object.keys(p.favoritas || {}).filter(id => p.favoritas[id] && ids.has(id)).length,
+  return {sub: S.recetas.filter(r => subidaPor(r) === pid).length, fav: Object.keys(p.favoritas || {}).filter(id => p.favoritas[id] && ids.has(id)).length,
     ver: S.versiones.filter(v => v.autor === pid && ids.has(v.receta)).length, tags: tagsDe(pid).length};
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function peopleHTML(){
   const rows = personasOrden().map(pid => { const st = statsDe(pid); return `<li><button class="pcard" data-act="openPerson" data-pid="${esc(pid)}">${avatar(pid)}
     <span class="body"><b>${pid === S.me ? "Tu carpeta" : "Carpeta de " + esc(personaNombre(pid))}</b>
-    <span class="small muted">♥ ${plural(st.fav, "favorita", "favoritas")} · ${plural(st.ver, "versión", "versiones")} · ${plural(st.tags, "etiqueta", "etiquetas")}</span></span>
+    <span class="small muted">${plural(st.sub, "subida", "subidas")} · ♥ ${plural(st.fav, "favorita", "favoritas")} · ${plural(st.ver, "versión", "versiones")} · ${plural(st.tags, "etiqueta", "etiquetas")}</span></span>
     <span class="chev" aria-hidden="true">›</span></button></li>`; }).join("");
   return `<header class="top"><div class="brand"><h1>Carpetas</h1><span>Lo de cada persona. Las recetas son de todos.</span></div></header>
     <ul class="pcards">${rows}</ul>
@@ -1658,20 +1700,22 @@ function personHTML(){
   if (!S.personas[pid]){ S.view = "people"; return peopleHTML(); }
   const yo = pid === S.me, nom = personaNombre(pid), ids = new Set(S.recetas.map(r => r.id));
   const favs = S.recetas.filter(r => isFav(r, pid));
-  const vers = S.versiones.filter(v => v.autor === pid && ids.has(v.receta));
+  const vers = S.versiones.filter(v => v.autor === pid && ids.has(v.receta)), subidas = S.recetas.filter(r => subidaPor(r) === pid);
   const tags = tagsDe(pid);
   let sec = S.personSec || "fav";
   if (sec.startsWith("t:") && !tags.some(([t]) => "t:" + t === sec)) sec = "fav";
-  const chips = [["fav", `♥ Favoritas · ${favs.length}`], ["ver", `Versiones · ${vers.length}`], ...tags.map(([t, n]) => ["t:" + t, `# ${t} · ${n}`])];
-  let list = sec === "fav" ? favs : sec === "ver" ? vers.map(v => getR(v.receta)).filter(Boolean) : S.recetas.filter(r => misTags(r.id, pid).includes(sec.slice(2)));
+  const chips = [["fav", `♥ Favoritas · ${favs.length}`], ["sub", `Subidas · ${subidas.length}`], ["ver", `Versiones · ${vers.length}`], ...tags.map(([t, n]) => ["t:" + t, `# ${t} · ${n}`])];
+  let list = sec === "fav" ? favs : sec === "sub" ? subidas : sec === "ver" ? vers.map(v => getR(v.receta)).filter(Boolean) : S.recetas.filter(r => misTags(r.id, pid).includes(sec.slice(2)));
   list = [...list].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
   const empty = sec === "fav" ? (yo ? "Aún no tienes favoritas. Toca el corazón en una receta." : `${esc(nom)} aún no tiene favoritas.`)
+    : sec === "sub" ? (yo ? "Aún no has subido recetas." : `${esc(nom)} aún no ha subido recetas.`)
     : sec === "ver" ? (yo ? "Aún no tienes versiones. En una receta, pulsa «Crear mi versión»." : `${esc(nom)} aún no ha hecho versiones.`)
     : "Ninguna receta con esta etiqueta.";
   return `<header class="top"><button class="textbtn" data-act="navFold">${ICON.back.replace("<svg","<svg width='20' height='20'")}Carpetas</button><span style="flex:1"></span></header>
     <div class="dhead phead2">${avatar(pid)}<div><span class="lbl">${yo ? "Tu carpeta" : "Carpeta"}</span><h1>${esc(nom)}</h1></div></div>
     <div class="chips psec" role="tablist" aria-label="Secciones de la carpeta">${chips.map(([k, l]) => `<button class="chip" role="tab" data-act="personSec" data-k="${esc(k)}" aria-selected="${sec === k}" aria-pressed="${sec === k}">${esc(l)}</button>`).join("")}</div>
     <div class="row-btns" style="margin:12px 0"><button class="btn" data-act="verMenuDe" data-pid="${esc(pid)}">${ICON.cal}${yo ? "Mi menú semanal" : "Menú de " + esc(nom)}</button></div>
+    ${yo && sec === "sub" ? sinPersonaHTML() : ""}
     ${list.length ? `<ul class="cards">${list.map(cardHTML).join("")}</ul>` : `<div class="empty"><p class="muted" style="margin:0">${empty}</p></div>`}
     ${yo && !tags.length ? `<p class="hint">Organiza tu carpeta con etiquetas tuyas: en cada receta, en «Mis etiquetas». Cada etiqueta sale aquí como una subcarpeta.</p>` : ""}`;
 }
@@ -1771,6 +1815,7 @@ function detailHTML(r){
     <h1>${esc(r.titulo)}</h1>
     ${r.descripcion ? `<p>${esc(r.descripcion)}</p>` : ""}
     <span class="src">${esc(srcLabel)}${src.autor ? ` · ${esc(src.autor)}` : ""}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">ver original</a>` : ""}</span>
+    <span class="src">${subidaPor(r) ? `Subida por <button class="linkbtn" data-act="verSubidas" data-pid="${esc(subidaPor(r))}">${subidaPor(r) === S.me ? "ti" : esc(subidaNombre(r))}</button>` : "No consta quién la subió"}</span>
   </div>
   ${versBlock}
   <div class="metas" style="grid-template-columns:${metaTiles.map(() => "minmax(0,1fr)").join(" ")} minmax(128px,1.3fr)">
@@ -2260,6 +2305,7 @@ function editHTML(){
       <div class="field"><label class="lbl" for="e-fautor">Autor</label><input id="e-fautor" value="${esc(f.autor||"")}" placeholder="La abuela, @cuenta…"></div>
     </div>
     <div class="field"><label class="lbl" for="e-furl">Enlace original</label><input id="e-furl" type="url" inputmode="url" value="${esc(f.url||"")}"></div>
+    ${S.draft.id ? `<div class="field"><label class="lbl" for="e-por">Subida por</label><select id="e-por">${S.personas[subidaPor(r)] ? "" : `<option value="" selected>${subidaPor(r) ? esc(subidaNombre(r)) : "No consta"}</option>`}${personasOrden().map(p => `<option value="${esc(p)}"${p === subidaPor(r) ? " selected" : ""}>${esc(personaNombre(p))}</option>`).join("")}</select></div>` : ""}
     <p class="err" id="e-err" hidden></p>
   </form>`;
 }
@@ -2298,6 +2344,7 @@ async function saveDraft(){
       const prev = getR(id) || {};
       const patch = {...d};
       if (d.estado === "probada" && !prev.probadaEn) patch.probadaEn = today();
+      const por = $("#e-por")?.value; if (por && por !== subidaPor(prev)) Object.assign(patch, {creadaPor: personaNombre(por), creadaPorId: por});
       await S.db.doc("recetas/"+id).set(JSON.parse(JSON.stringify({...prev, ...patch, id: undefined, actualizadaEn: new Date().toISOString()})));
     }
     if (S.assets) for (const a of S.draft.removed) { try { await S.assets.delete(a); } catch(e){} }
@@ -3390,6 +3437,9 @@ const ACT = {
   filters(){ filtersSheet(); },
   setF(b){ const k = b.dataset.f, v = b.dataset.v; S[k] = S[k] === v ? null : v; updateList(); filtersSheet(); },
   clrF(b){ S[b.dataset.f] = null; updateList(); },
+  fPor(b){ const x = $("#fbar").scrollLeft; S.fPor = S.fPor === b.dataset.pid ? null : b.dataset.pid; updateList(); $("#fbar").scrollLeft = x; },
+  verSubidas(b){ const p = b.dataset.pid; if (S.personas[p]){ S.personId = p; S.personSec = "sub"; go("person"); } else { Object.assign(S, {fPor: p, q: "", cat: null, fCocina: null, fUtens: null, tab: "todas"}); go("list"); } },
+  sinPersona(){ sinPersonaSheet(); },
   tUtens(b){ const u = b.dataset.u, a = S.draft.utensilios; const i = a.indexOf(u); if (i >= 0) a.splice(i, 1); else a.push(u); b.setAttribute("aria-pressed", String(i < 0)); },
   classify(){ closeSheet(); classifySheet(); },
   heroPick(b){ const h = $("#hero"); if (h) h.src = blobUrl(b.dataset.id); },

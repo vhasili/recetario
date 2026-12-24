@@ -108,7 +108,10 @@ El servicio se instala una sola vez para toda la familia. Los pasos están en `I
   - **Versiones:** si a alguien le gusta una receta de otra manera, en la receta pulsa **Crear mi versión** y cambia raciones, tiempos, ingredientes y pasos. La original no cambia.
     - Arriba salen los botones **Original**, **La mía**, **De Pablo**… para elegir qué versión ver. El modo cocina y las raciones usan la versión elegida.
     - Cada persona puede tener una versión de cada receta, y se edita o borra desde la propia receta.
-  - **Carpetas** (botón de la barra de abajo): la carpeta de cada persona, con sus **favoritas**, sus **versiones** y una subcarpeta por cada **etiqueta** suya. Desde la carpeta de alguien puedes ver también su **menú**.
+  - **Quién subió cada receta:** sale en la lista y dentro de la receta («Subida por Pablo»). Toca el nombre para ver todas las suyas. En la lista, los botones **Subidas por mí**, **Subidas por Pablo**… dejan solo las de esa persona.
+    - Las recetas de antes que no dicen quién las subió: pulsa **Subidas por mí** → **¿Son tuyas?** → **Son mías**. Hazlo solo en el móvil de quien las metió.
+    - Para corregir una suelta: Editar → **Subida por**.
+  - **Carpetas** (botón de la barra de abajo): la carpeta de cada persona, con sus **favoritas**, las que ha **subido**, sus **versiones** y una subcarpeta por cada **etiqueta** suya. Desde la carpeta de alguien puedes ver también su **menú**.
   - **Ver las versiones de los demás**, de tres formas:
     - en **Carpetas → Versiones de todos** salen las últimas versiones de cualquiera; al tocar una se abre la receta con esa versión;
     - en **Carpetas → carpeta de alguien → Versiones**;
